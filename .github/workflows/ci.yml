@@ -35,6 +35,39 @@ jobs:
         shell: bash
         run: go build -ldflags "-X github.com/lenny-ts/caddy-analyzer/cmd.Version=$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o caddy-analyze ./cmd/caddy-analyze
 
+  mutation:
+    name: Mutation Testing (changed files)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Informational: a low score never fails a build. A tooling failure or timeout fails
+    # this job, so it shows, without blocking the pull request.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.25.13'
+          cache: true
+      - name: Run gomu on the files this pull request changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MUTATION_FILE_TIMEOUT: '3000'
+        run: bash tools/mutation.sh pr "$BASE_SHA"
+      - name: Summary
+        if: always()
+        run: bash tools/mutation.sh summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: mutation-reports
+          path: mutation-reports/
+          if-no-files-found: warn
+
   coverage:
     name: Coverage
     runs-on: ubuntu-latest

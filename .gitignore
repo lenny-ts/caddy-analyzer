@@ -8,3 +8,6 @@ sample.log
 *.sha256
 dist/
 coverage.out
+mutation-reports/
+mutation-report.json
+.gomu_history.json
