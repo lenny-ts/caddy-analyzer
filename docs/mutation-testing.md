@@ -11,6 +11,7 @@ The tool is [gomu](https://github.com/sivchari/gomu), run by `tools/mutation.sh`
 - **Every file is a separate gomu run** with `--incremental=false`, so one slow or broken file cannot hide the results of another.
 - **Reports are kept when the runner fails or times out.** The upload step uses `if: always()` to preserve the available reports and logs. A missing artifact (for example, if the runner was stopped before upload) is marked as missing by the aggregate summary.
 - **A tooling failure is never read as a low score.** A file whose gomu run did not finish is listed as `timeout` or `tool-error`, with no score, under its own heading in the summary. Only finished files are scored, and the job fails only when a file did not finish.
+- **Hanging test binaries have their own deadline.** The binary gets five seconds beyond gomu's per-mutant timeout so that it cannot hold the output pipe open after gomu cancels the `go test` command.
 - **Each test binary is capped at 3 GB of address space** (`go test -exec prlimit`). The baseline found a mutant in `pkg/output/output.go` that makes a test allocate without bound: it reached 12 GB before the kernel killed it, and the run stopped with it. With the cap, that mutant fails its own test, which is what a test should do. 3 GB is the smallest round cap under which every package's tests pass (at 2 GB some test binaries run out of address space with about 50 MB in use), and 4 workers times 3 GB fits a 16 GB runner.
 
 ## Baseline
@@ -38,7 +39,7 @@ gomu scores a file as killed / (killed + survived + timed out + errors), so a mu
 | Everything else | 43 files, listed below | 11359 | 4059 | 6282 | 60 | 39.0% |
 | **Total** | 72 files | **25975** | **9614** | **13866** | **260** | **40.4%** |
 
-2205 further mutants did not compile (not viable) and 30 hit a gomu error; neither counts.
+The total includes 2,205 non-viable mutants that did not compile and 30 gomu errors. Non-viable mutants are excluded from the score; errors are included in its denominator.
 
 ### By file
 

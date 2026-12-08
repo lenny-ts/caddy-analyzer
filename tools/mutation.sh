@@ -32,7 +32,7 @@ COLUMNS_TSV=$'file\tstatus\texit\tseconds\tmutants\tkilled\tsurvived\ttimed_out\
 # workers x cap below the machine's memory; the defaults (4 x 3 GB) fit a 16 GB runner.
 TEST_ARGS=()
 if command -v prlimit >/dev/null 2>&1; then
-  TEST_ARGS=(-- -exec "prlimit --as=${MEM_LIMIT} --")
+  TEST_ARGS=(-exec "prlimit --as=${MEM_LIMIT} --")
 fi
 
 init() {
@@ -42,7 +42,8 @@ init() {
     echo "mutation: another run is using this checkout" >&2
     exit 1
   fi
-  if ! [[ "$FILE_TIMEOUT" =~ ^[1-9][0-9]*$ && "$PR_TIMEOUT" =~ ^[1-9][0-9]*$ ]]; then
+  if ! [[ "$FILE_TIMEOUT" =~ ^[1-9][0-9]*$ && "$PR_TIMEOUT" =~ ^[1-9][0-9]*$ &&
+          "$TEST_TIMEOUT" =~ ^[1-9][0-9]*$ ]]; then
     echo "mutation: time limits must be positive integers (seconds)" >&2
     exit 2
   fi
@@ -74,8 +75,11 @@ gomu_once() {
   fi
   mkdir -p "$(dirname "$report")" || exit 1
   rm -f -- mutation-report.json || exit 1
+  # gomu cancels the go command at TEST_TIMEOUT, but a spawned test binary
+  # can still keep its output pipe open. Bound the binary just after gomu's limit.
   timeout --kill-after=5 "$limit" "${GOMU[@]}" run "./$file" --incremental=false --threshold 0 --fail-on-gate=false \
-    --workers "$WORKERS" --timeout "$TEST_TIMEOUT" --output json "${TEST_ARGS[@]}" \
+    --workers "$WORKERS" --timeout "$TEST_TIMEOUT" --output json -- \
+    -timeout "$((TEST_TIMEOUT + 5))s" "${TEST_ARGS[@]}" \
     > "$log" 2>&1 || rc=$?
   if [ -f mutation-report.json ]; then
     mv -- mutation-report.json "$report" || exit 1
