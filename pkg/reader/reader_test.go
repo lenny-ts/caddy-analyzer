@@ -2,9 +2,12 @@ package reader
 
 import (
 	"context"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -209,5 +212,47 @@ func TestStdinReaderName(t *testing.T) {
 	r := &StdinReader{}
 	if !strings.Contains(r.Name(), "stdin") {
 		t.Errorf("unexpected name %q", r.Name())
+	}
+}
+
+func TestExecLinesReportsCommandExit(t *testing.T) {
+	const childMode = "CADDY_ANALYZER_TEST_READER_CHILD"
+	if mode := os.Getenv(childMode); mode != "" {
+		_, _ = os.Stdout.WriteString("first record\nlast record")
+		if mode == "failure" {
+			os.Exit(23)
+		}
+		os.Exit(0)
+	}
+
+	for _, mode := range []string{"success", "failure"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestExecLinesReportsCommandExit$")
+			cmd.Env = append(os.Environ(), childMode+"="+mode)
+			var readErr error
+			lines, err := execLines(ctx, cmd, newLineChannel(), "test command", &skipCounter{}, &readErr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for line := range lines {
+				got = append(got, line)
+			}
+			if !slices.Equal(got, []string{"first record", "last record"}) {
+				t.Errorf("lines = %q, want both records", got)
+			}
+			if mode == "success" {
+				if readErr != nil {
+					t.Errorf("successful command returned %v", readErr)
+				}
+				return
+			}
+			var exitErr *exec.ExitError
+			if !errors.As(readErr, &exitErr) || exitErr.ExitCode() != 23 {
+				t.Errorf("stream error = %v, want exit status 23", readErr)
+			}
+		})
 	}
 }
