@@ -21,7 +21,9 @@ jobs:
         with:
           persist-credentials: false
       - id: list
-        run: echo "targets=$(bash tools/mutation.sh targets)" >> "$GITHUB_OUTPUT"
+        run: |
+          targets=$(bash tools/mutation.sh targets)
+          printf 'targets=%s\n' "$targets" >> "$GITHUB_OUTPUT"
 
   mutation:
     name: gomu ${{ matrix.target }}
@@ -74,4 +76,4 @@ jobs:
       - name: Write the summary
         env:
           EXPECTED: ${{ needs.targets.outputs.targets }}
-        run: bash tools/mutation.sh summary all-reports "$EXPECTED" >> "$GITHUB_STEP_SUMMARY"
+        run: bash tools/mutation.sh summary all-reports "${EXPECTED:?no target list}" >> "$GITHUB_STEP_SUMMARY"
