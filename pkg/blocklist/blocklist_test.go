@@ -88,6 +88,13 @@ func TestParseEntriesEmpty(t *testing.T) {
 	}
 }
 
+func TestParseEntriesMappedIPv4Host(t *testing.T) {
+	entries := parseEntries([]byte("::ffff:192.0.2.42\n"))
+	if len(entries) != 1 || entries[0].String() != "192.0.2.42/32" {
+		t.Fatalf("mapped IPv4 address parsed as %v, want one IPv4 host", entries)
+	}
+}
+
 func TestParseEntriesTorFormat(t *testing.T) {
 	body := []byte("1.1.1.1\n2.2.2.2\n3.3.3.3\n")
 	entries := parseEntries(body)
