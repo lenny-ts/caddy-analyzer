@@ -50,6 +50,15 @@ The parser was remeasured before and after the fixes using gomu v0.3.0 on Linux,
 | Before | 590 | 241 | 279 | 0 | 70 | 46.3% |
 | After | 590 | 283 | 234 | 0 | 73 | 54.7% |
 
+The log reader was measured separately (`bash tools/mutation.sh run pkg/reader/reader.go`) with four workers, `GOMAXPROCS=2`, and a five-second timeout per mutant on both revisions.
+
+| `pkg/reader/reader.go` | Mutants | Killed | Survived | Timed out | Non-viable | Errors | Score |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before | 586 | 234 | 228 | 57 | 63 | 4 | 44.7% |
+| After | 593 | 237 | 224 | 65 | 63 | 4 | 44.7% |
+
+The reader's overall score stayed roughly flat. The new test killed mutations that dropped the subprocess error or discarded it before assigning it to the reader. These runs used a shorter timeout than the historical baseline below, so compare the two rows above rather than comparing them with that baseline.
+
 Two production defects were confirmed with regression tests that failed before their respective fixes:
 
 - The parser dropped response `Content-Type` when the header name was lowercase. The tests now cover case-insensitive lookup, preservation of the first value, and absent or empty values. They also cover missing assertions for TLS metadata and fractional timestamps exposed by the surviving parser mutants.
