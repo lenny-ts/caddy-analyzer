@@ -39,6 +39,16 @@ type SourceStatus struct {
 	Stale     bool      `json:"stale,omitempty"`
 }
 
+func (st SourceStatus) withExpiry(now time.Time) SourceStatus {
+	if !st.FetchedAt.IsZero() && now.Sub(st.FetchedAt) >= cacheTTL {
+		st.Stale = true
+	}
+	if st.Stale && st.Error == "" {
+		st.Error = "cache stale; run 'caddy-analyze blocklist refresh'"
+	}
+	return st
+}
+
 // Stats summarises the manager's current state.
 type Stats struct {
 	Sources []SourceStatus `json:"sources"`
@@ -163,11 +173,12 @@ func (m *Manager) RefreshWithProgress(onFeed func(idx, total int, st SourceStatu
 func (m *Manager) refreshSource(src Source) SourceStatus {
 	body, err := m.httpFetch(src.URL)
 	if err != nil {
-		st := SourceStatus{
-			Name:  src.Name,
-			URL:   src.URL,
-			Error: fmt.Sprintf("fetch: %v", err),
-		}
+		// Keep the last successful data until its TTL expires.
+		st := m.statuses[src.Name]
+		st.Name = src.Name
+		st.URL = src.URL
+		st.Error = fmt.Sprintf("fetch: %v", err)
+		st = st.withExpiry(time.Now())
 		m.statuses[src.Name] = st
 		return st
 	}
@@ -202,12 +213,13 @@ func (m *Manager) Contains(ip string) (bool, string) {
 	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+	now := time.Now()
 	for _, src := range m.sources {
 		ranger, ok := m.rangers[src.Name]
 		if !ok {
 			continue
 		}
-		st := m.statuses[src.Name]
+		st := m.statuses[src.Name].withExpiry(now)
 		if st.Stale || st.Entries == 0 {
 			continue
 		}
@@ -224,8 +236,9 @@ func (m *Manager) ListSources() []SourceStatus {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	out := make([]SourceStatus, 0, len(m.sources))
+	now := time.Now()
 	for _, src := range m.sources {
-		st := m.statuses[src.Name]
+		st := m.statuses[src.Name].withExpiry(now)
 		st.Name = src.Name
 		st.URL = src.URL
 		out = append(out, st)
@@ -238,13 +251,14 @@ func (m *Manager) Stats() Stats {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	var s Stats
+	now := time.Now()
 	for _, src := range m.sources {
-		st := m.statuses[src.Name]
+		st := m.statuses[src.Name].withExpiry(now)
 		st.Name = src.Name
 		st.URL = src.URL
 		s.Sources = append(s.Sources, st)
 		s.Total += st.Entries
-		if !st.Stale && st.Entries > 0 && st.Error == "" {
+		if !st.Stale && st.Entries > 0 {
 			s.Active++
 		}
 	}

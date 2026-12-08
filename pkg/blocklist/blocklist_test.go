@@ -2,6 +2,7 @@ package blocklist
 
 import (
 	"encoding/json"
+	"errors"
 	"net"
 	"os"
 	"path/filepath"
@@ -280,6 +281,90 @@ func TestManagerRefreshError(t *testing.T) {
 	hit, _ := m.Contains("1.2.3.4")
 	if hit {
 		t.Error("expected no hit for failed source")
+	}
+}
+
+func TestManagerPreservesFreshBlocklistOnRefreshError(t *testing.T) {
+	dir := t.TempDir()
+	src := []Source{{Name: "feed", URL: "https://example.test/feed"}}
+	m, err := NewManager(src, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.SetFetcher(func(string) ([]byte, error) { return []byte("192.0.2.42\n"), nil })
+	initial := m.Refresh()[0]
+	if initial.Error != "" || initial.Entries != 1 {
+		t.Fatalf("initial refresh: %+v", initial)
+	}
+
+	// Exercise the startup path, where guard reads the cache before refreshing.
+	m, err = NewManager(src, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.LoadAll()
+	m.SetFetcher(func(string) ([]byte, error) { return nil, errors.New("temporarily unavailable") })
+	status := m.Refresh()[0]
+	if status.Error == "" || status.Stale || status.Entries != 1 || !status.FetchedAt.Equal(initial.FetchedAt) {
+		t.Errorf("refresh failed, but should retain the successful fetch metadata: %+v", status)
+	}
+	if hit, source := m.Contains("192.0.2.42"); !hit || source != "feed" {
+		t.Errorf("fresh cache should still match, got (%v, %q)", hit, source)
+	}
+	if stats := m.Stats(); stats.Active != 1 || stats.Total != 1 {
+		t.Errorf("fresh cache should remain active: %+v", stats)
+	}
+}
+
+func TestManagerExpiresLoadedBlocklist(t *testing.T) {
+	src := Source{Name: "feed", URL: "https://example.test/feed"}
+	m, err := NewManager([]Source{src}, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.SetFetcher(func(string) ([]byte, error) { return []byte("192.0.2.42\n"), nil })
+	m.Refresh()
+
+	// Simulate the passage of time without starting a new manager or sleeping.
+	status := m.statuses[src.Name]
+	status.FetchedAt = time.Now().Add(-cacheTTL)
+	m.statuses[src.Name] = status
+
+	if hit, _ := m.Contains("192.0.2.42"); hit {
+		t.Error("expired feed should no longer match")
+	}
+	status = m.ListSources()[0]
+	if !status.Stale || status.Error == "" {
+		t.Errorf("expired feed should be reported as stale: %+v", status)
+	}
+	if stats := m.Stats(); stats.Active != 0 || !stats.Sources[0].Stale {
+		t.Errorf("expired feed should not count as active: %+v", stats)
+	}
+	m.SetFetcher(func(string) ([]byte, error) { return nil, errors.New("temporarily unavailable") })
+	if status = m.Refresh()[0]; !status.Stale || status.Error == "" {
+		t.Errorf("failed refresh should not make an expired feed fresh: %+v", status)
+	}
+
+	m.SetFetcher(func(string) ([]byte, error) { return []byte("192.0.2.43\n"), nil })
+	if status = m.Refresh()[0]; status.Stale || status.Error != "" {
+		t.Errorf("successful refresh should clear expiry and failure: %+v", status)
+	}
+	if hit, _ := m.Contains("192.0.2.43"); !hit {
+		t.Error("updated feed should match")
+	}
+	if hit, _ := m.Contains("192.0.2.42"); hit {
+		t.Error("updated feed should replace the expired data")
+	}
+}
+
+func TestSourceStatusExpiryBoundary(t *testing.T) {
+	fetched := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	st := SourceStatus{FetchedAt: fetched, Entries: 1}
+	if got := st.withExpiry(fetched.Add(cacheTTL - time.Nanosecond)); got.Stale || got.Error != "" {
+		t.Errorf("just before TTL: got %+v, want fresh status", got)
+	}
+	if got := st.withExpiry(fetched.Add(cacheTTL)); !got.Stale || got.Error == "" {
+		t.Errorf("at TTL: got %+v, want stale status with a warning", got)
 	}
 }
 

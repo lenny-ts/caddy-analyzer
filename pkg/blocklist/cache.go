@@ -85,18 +85,14 @@ func (m *Manager) loadFromCache(src Source) {
 		_ = ranger.Insert(cidranger.NewBasicRangerEntry(*ipnet))
 	}
 	m.rangers[src.Name] = ranger
-	stale := time.Since(cf.FetchedAt) >= cacheTTL
 	st := SourceStatus{
 		Name:      src.Name,
 		URL:       src.URL,
 		Entries:   len(cf.Entries),
 		FetchedAt: cf.FetchedAt,
-		Stale:     stale,
+		Stale:     cf.FetchedAt.IsZero(),
 	}
-	if stale {
-		st.Error = "cache stale; run 'caddy-analyze blocklist refresh'"
-	}
-	m.statuses[src.Name] = st
+	m.statuses[src.Name] = st.withExpiry(time.Now())
 }
 
 func removeCacheFile(dir, name string) error {
