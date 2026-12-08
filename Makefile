@@ -56,11 +56,11 @@ test:
 
 mutation:
 	@bash tools/mutation.sh run $(MUTATION_TARGET); status=$$?; \
-	bash tools/mutation.sh summary; exit $$status
+	bash tools/mutation.sh summary || exit $$?; exit $$status
 
 mutation-pr:
 	@bash tools/mutation.sh pr $(or $(BASE),origin/develop); status=$$?; \
-	bash tools/mutation.sh summary; exit $$status
+	bash tools/mutation.sh summary || exit $$?; exit $$status
 
 lint:
 	go vet ./...

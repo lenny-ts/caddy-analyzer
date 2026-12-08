@@ -54,7 +54,7 @@ make mutation MUTATION_TARGET=pkg/parser # one package or one file, every mutant
 make mutation                            # every package, one file at a time (hours)
 ```
 
-Reports go to `mutation-reports/`: a JSON report and a log per file, and `summary.tsv`. In CI, pull requests run the changed files only, and `.github/workflows/mutation.yml` runs everything weekly and on demand, split into one job per package (and per file for `cmd`, `pkg/analysis`, `pkg/guard` and `pkg/output`). Reports are uploaded even when a job fails or times out. Neither run fails a build on a score; a file that did not finish is listed as a tooling failure or timeout in the summary, never as a low score. [docs/mutation-testing.md](docs/mutation-testing.md) has the baseline and what is out of scope.
+The runner uses Bash, Git, Go, `jq`, `flock`, and GNU `timeout`; CI runs on Linux. Each run writes JSON and logs to a new `mutation-reports/results.*` directory and replaces `mutation-reports/summary.tsv`. In CI, pull requests run changed non-test Go files within a shared time budget. `.github/workflows/mutation.yml` runs weekly and on demand, with one job per file and an aggregate summary that identifies missing reports. Neither run fails a build based on the score. [docs/mutation-testing.md](docs/mutation-testing.md) has the baseline and how to interpret failures and skips.
 
 ## Pull Request Guidelines
 

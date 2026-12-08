@@ -6,10 +6,10 @@ The tool is [gomu](https://github.com/sivchari/gomu), run by `tools/mutation.sh`
 
 ## How it runs
 
-- **Pull requests** run gomu on the non-test Go files the pull request changes, compared with its base commit (`tools/mutation.sh pr`). The job is informational: a low score never fails it, and `continue-on-error` keeps it from blocking a merge.
-- **The full run** (`.github/workflows/mutation.yml`) runs weekly and on demand. Each package is a job of its own, and `cmd`, `pkg/analysis`, `pkg/guard` and `pkg/output` are split into one job per file, because a single job for `pkg/guard` would take hours. A summary job adds the results up.
+- **Pull requests** run gomu on changed non-test Go files, compared with the PR base commit (`bash tools/mutation.sh pr <base-sha>`). A 50-minute budget covers all files in CI, leaving time to publish the results. Files that could not start within the budget are listed as timeouts. The job is informational: `continue-on-error` keeps it from blocking a merge.
+- **The full run** (`.github/workflows/mutation.yml`) runs weekly and on demand, with one job per file. The 210-minute file timeout is shorter than the 240-minute job timeout, leaving time to publish results. The aggregate summary compares the uploaded results against the expected targets and lists any missing targets.
 - **Every file is a separate gomu run** with `--incremental=false`, so one slow or broken file cannot hide the results of another.
-- **Reports are kept when a run fails or times out.** Each file's JSON report and log are uploaded with `if: always()`, and a file that ran past its time limit is reported as `timeout`, with its log.
+- **Reports are kept when the runner fails or times out.** The upload step uses `if: always()` to preserve the available reports and logs. A missing artifact (for example, if the runner was stopped before upload) is marked as missing by the aggregate summary.
 - **A tooling failure is never read as a low score.** A file whose gomu run did not finish is listed as `timeout` or `tool-error`, with no score, under its own heading in the summary. Only finished files are scored, and the job fails only when a file did not finish.
 - **Each test binary is capped at 3 GB of address space** (`go test -exec prlimit`). The baseline found a mutant in `pkg/output/output.go` that makes a test allocate without bound: it reached 12 GB before the kernel killed it, and the run stopped with it. With the cap, that mutant fails its own test, which is what a test should do. 3 GB is the smallest round cap under which every package's tests pass (at 2 GB some test binaries run out of address space with about 50 MB in use), and 4 workers times 3 GB fits a 16 GB runner.
 
@@ -141,7 +141,7 @@ gomu scores a file as killed / (killed + survived + timed out + errors), so a mu
 
 ## What the baseline does not tell you
 
-- **Platform files cannot be killed on Linux.** `cmd/whitelist_lock_windows.go` and `pkg/doctor/access_windows.go` only build on Windows, so no Linux test can see their mutants and every one survives. They stay in the run so the numbers add up, but their survivors are not test gaps. A Windows job could measure them later.
+- **Platform files cannot be killed on Linux.** `cmd/whitelist_lock_windows.go` and `pkg/doctor/access_windows.go` only build on Windows. The historical Linux baseline counted all their mutants as surviving; the runner now explicitly skips these files on Linux. A Windows run could measure them later.
 - **Timeouts count against the score.** `pkg/guard/guard.go` has 95 timed-out mutants. Most are removed statements and changed conditions that leave a test waiting until its deadline: removing `defer sc.mu.Unlock()` in `slidingCounters.add` deadlocks the next caller, and the four changes to the slice bound in the expiry heap's `Pop` time out as well. A test that hangs did notice the change, so that file's real score is somewhat higher than the table shows.
 - **A survivor is not a bug.** Each one has to be read: it is an equivalent mutant (the change cannot alter behaviour), a gap a meaningful assertion closes, or a real defect. That sorting is the work of the follow-up pull requests below.
 

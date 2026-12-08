@@ -55,7 +55,8 @@ jobs:
       - name: Run gomu on the files this pull request changes
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          MUTATION_FILE_TIMEOUT: '3000'
+          # Bound the entire run so that time remains to publish reports.
+          MUTATION_PR_TIMEOUT: '3000'
         run: bash tools/mutation.sh pr "$BASE_SHA"
       - name: Summary
         if: always()
