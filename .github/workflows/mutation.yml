@@ -1,0 +1,79 @@
+name: Mutation Testing
+
+# The full run: one job per file. It runs weekly and on demand, never on pull requests (CI runs only the
+# changed files there), and it never fails a build on a score.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  targets:
+    name: List targets
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          targets=$(bash tools/mutation.sh targets)
+          printf 'targets=%s\n' "$targets" >> "$GITHUB_OUTPUT"
+
+  mutation:
+    name: gomu ${{ matrix.target }}
+    needs: targets
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        target: ${{ fromJSON(needs.targets.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.25.13'
+          cache: true
+      - name: Run gomu
+        env:
+          TARGET: ${{ matrix.target }}
+          MUTATION_WORKERS: '4'
+          # Below the job's 240 minutes, so the report and log are uploaded either way.
+          MUTATION_FILE_TIMEOUT: '12600'
+        run: bash tools/mutation.sh run "$TARGET"
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: mutation-${{ strategy.job-index }}
+          path: mutation-reports/
+          if-no-files-found: warn
+          overwrite: true
+
+  summary:
+    name: Summary
+    needs: [targets, mutation]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: mutation-*
+          path: all-reports
+      - name: Write the summary
+        env:
+          EXPECTED: ${{ needs.targets.outputs.targets }}
+        run: bash tools/mutation.sh summary all-reports "${EXPECTED:?no target list}" >> "$GITHUB_STEP_SUMMARY"

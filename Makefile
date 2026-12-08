@@ -8,6 +8,8 @@ help:
 	@echo "  make run      Build and run (ARGS=...)"
 	@echo "  make install  Install via go install"
 	@echo "  make test     Run all tests"
+	@echo "  make mutation     Mutation testing, one file at a time (MUTATION_TARGET=pkg/parser narrows it)"
+	@echo "  make mutation-pr  Mutation testing of the files changed since BASE (default origin/develop)"
 	@echo "  make lint     Run go vet"
 	@echo "  make clean    Remove binary"
 
@@ -52,10 +54,18 @@ completion: $(BIN)
 test:
 	go test ./...
 
+mutation:
+	@bash tools/mutation.sh run $(MUTATION_TARGET); status=$$?; \
+	bash tools/mutation.sh summary || exit $$?; exit $$status
+
+mutation-pr:
+	@bash tools/mutation.sh pr $(or $(BASE),origin/develop); status=$$?; \
+	bash tools/mutation.sh summary || exit $$?; exit $$status
+
 lint:
 	go vet ./...
 
 clean:
 	rm -f $(BIN)
 
-.PHONY: help build run install completion test lint clean
+.PHONY: help build run install completion test mutation mutation-pr lint clean

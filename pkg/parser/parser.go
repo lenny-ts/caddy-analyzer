@@ -90,15 +90,15 @@ func buildHTTPEntry(raw *rawLog, line string) *types.LogEntry {
 			}
 		}
 
-		if ua, ok := requestHeader(raw.Request.Headers, "User-Agent"); ok && len(ua) > 0 {
+		if ua, ok := headerValues(raw.Request.Headers, "User-Agent"); ok && len(ua) > 0 {
 			entry.UserAgent = ua[0]
 			classifyUserAgent(entry)
 		}
-		if ref, ok := requestHeader(raw.Request.Headers, "Referer"); ok && len(ref) > 0 {
+		if ref, ok := headerValues(raw.Request.Headers, "Referer"); ok && len(ref) > 0 {
 			entry.Referer = ref[0]
 			entry.RefererDomain = extractDomain(ref[0])
 		}
-		if xff, ok := requestHeader(raw.Request.Headers, "X-Forwarded-For"); ok && len(xff) > 0 {
+		if xff, ok := headerValues(raw.Request.Headers, "X-Forwarded-For"); ok && len(xff) > 0 {
 			for _, h := range xff {
 				for _, hop := range strings.Split(h, ",") {
 					hop = strings.TrimSpace(hop)
@@ -108,10 +108,10 @@ func buildHTTPEntry(raw *rawLog, line string) *types.LogEntry {
 				}
 			}
 		}
-		if xri, ok := requestHeader(raw.Request.Headers, "X-Real-Ip"); ok && len(xri) > 0 {
+		if xri, ok := headerValues(raw.Request.Headers, "X-Real-Ip"); ok && len(xri) > 0 {
 			entry.RealIP = strings.TrimSpace(xri[0])
 		}
-		if auth, ok := requestHeader(raw.Request.Headers, "Authorization"); ok && len(auth) > 0 {
+		if auth, ok := headerValues(raw.Request.Headers, "Authorization"); ok && len(auth) > 0 {
 			a := auth[0]
 			if len(a) > 500 {
 				a = a[:500]
@@ -130,10 +130,8 @@ func buildHTTPEntry(raw *rawLog, line string) *types.LogEntry {
 		}
 	}
 
-	if raw.RespHeaders != nil {
-		if ct, ok := raw.RespHeaders["Content-Type"]; ok && len(ct) > 0 {
-			entry.ContentType = ct[0]
-		}
+	if ct, ok := headerValues(raw.RespHeaders, "Content-Type"); ok && len(ct) > 0 {
+		entry.ContentType = ct[0]
 	}
 
 	if raw.Status.String() != "" {
@@ -155,7 +153,10 @@ func buildHTTPEntry(raw *rawLog, line string) *types.LogEntry {
 	return entry
 }
 
-func requestHeader(headers map[string][]string, name string) ([]string, bool) {
+func headerValues(headers map[string][]string, name string) ([]string, bool) {
+	if values, ok := headers[name]; ok {
+		return values, true
+	}
 	for key, values := range headers {
 		if strings.EqualFold(key, name) {
 			return values, true
