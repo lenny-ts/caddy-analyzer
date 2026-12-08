@@ -41,6 +41,22 @@ gomu scores a file as killed / (killed + survived + timed out + errors), so a mu
 
 The total includes 2,205 non-viable mutants that did not compile and 30 gomu errors. Non-viable mutants are excluded from the score; errors are included in its denominator.
 
+### First follow-up: log ingestion
+
+The parser was remeasured before and after the fixes using gomu v0.3.0 on Linux, six workers, and a five-second timeout per mutant. The report below is for `bash tools/mutation.sh run pkg/parser/parser.go`; the changed-files job uses the same per-file mode.
+
+| `pkg/parser/parser.go` | Mutants | Killed | Survived | Timed out | Non-viable | Score |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before | 590 | 241 | 279 | 0 | 70 | 46.3% |
+| After | 590 | 283 | 234 | 0 | 73 | 54.7% |
+
+Two production defects were confirmed with regression tests that failed before their respective fixes:
+
+- The parser dropped response `Content-Type` when the header name was lowercase. The tests now cover case-insensitive lookup, preservation of the first value, and absent or empty values. They also cover missing assertions for TLS metadata and fractional timestamps exposed by the surviving parser mutants.
+- The log reader discarded the exit status of the Docker, Kubernetes, and journald commands. It now reports a nonzero exit through `Err()` after delivering all output, including a final record without a newline.
+
+The remaining survivors have not all been classified. Issue #128 tracks the rest of the analysis.
+
 ### By file
 
 | File | Mutants | Killed | Survived | Timed out | Not viable | Errors | Score | Seconds |
