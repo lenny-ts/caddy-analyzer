@@ -91,8 +91,8 @@ func extractEntry(line string) string {
 	if ip == nil {
 		return ""
 	}
-	if ip.To4() != nil {
-		return line + "/32"
+	if ipv4 := ip.To4(); ipv4 != nil {
+		return ipv4.String() + "/32"
 	}
 	return line + "/128"
 }
