@@ -438,6 +438,10 @@ func TestReplaceBinaryPosixAtomicSwap(t *testing.T) {
 	if err := os.WriteFile(target, old, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// Set the source mode explicitly; file creation is subject to umask.
+	if err := os.Chmod(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(newBin, []byte("#!/bin/sh\necho v2\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
