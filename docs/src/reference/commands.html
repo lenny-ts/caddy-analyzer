@@ -37,14 +37,15 @@ caddy-analyze --from 2h --5xx --slow 500ms access.log
 caddy-analyze --format loki --remote-url https://logs.example/api/prom/push access.log</code></pre>
 
 <h2 id="tail">tail</h2>
-<pre><code>caddy-analyze tail [source...] [--detect] [--show-host]</code></pre>
-<p><code>--show-host</code> displays the logged HTTP Host header, including the port if present, next to the path. It is off by default and has no effect on operational log entries.</p>
+<pre><code>caddy-analyze tail [source...] [--detect] [--show-host] [--format table|json|csv]</code></pre>
+<p>In table output, <code>--show-host</code> displays the logged HTTP Host header, including the port if present, next to the path. It is off by default and has no effect on operational log entries.</p>
 <p>Streams entries as they arrive and colorizes status, method, path, latency and client IP. It is the interactive choice for troubleshooting a live service. <code>--detect</code> highlights matching requests inline; it does not modify the firewall. Filters still apply, so a filtered-out entry is not printed.</p>
-<p><code>tail</code> and filtered listings show <code>YYYY-MM-DD HH:MM:SS</code> for both HTTP requests and operational events, so historical entries remain distinguishable across days.</p>
+<p>The default table and filtered listings show <code>YYYY-MM-DD HH:MM:SS</code>. Use <code>--format json</code> for one JSON object per line or <code>--format csv</code> for a header followed by streamed rows. Both structured formats include access and operational events, use RFC 3339 timestamps, and always include the host field for access entries. <code>--detect</code> adds detection labels to access entries.</p>
 <pre><code>2026-10-08 21:19:24  404 WARN  GET /.env.production  (5.56 KB, 2.19ms) - 203.0.113.10</code></pre>
 <pre><code>caddy-analyze tail docker://caddy --detect --5xx
 caddy-analyze tail --grep '/admin|wp-login' /var/log/caddy/access.log</code></pre>
-<pre><code>caddy-analyze tail --detect --show-host /var/log/caddy/*.log</code></pre>
+<pre><code>caddy-analyze tail --detect --show-host /var/log/caddy/*.log
+caddy-analyze tail -f json /var/log/caddy/access.log</code></pre>
 
 <h2 id="suppress">suppress</h2>
 <pre><code>caddy-analyze suppress validate suppression.yaml
@@ -141,7 +142,7 @@ caddy-analyze export-sigma - | sigma check</code></pre>
 <p>Checks for and installs a verified release from GitHub. Installation is fail-closed: cosign must validate the signed release manifest and the archive checksum must match it. <code>--check</code> performs no installation, <code>--version</code> pins a tag, <code>--force</code> permits reinstall or downgrade, and <code>--install-dir</code> selects a directory. If verification fails, the current binary is left untouched.</p>
 <pre><code>caddy-analyze update --check
 sudo caddy-analyze update
-caddy-analyze update --version v0.11.0 --install-dir ~/.local/bin</code></pre>
+caddy-analyze update --version v0.11.1 --install-dir ~/.local/bin</code></pre>
 
 <h2 id="completion">completion and version</h2>
 <pre><code>caddy-analyze --version

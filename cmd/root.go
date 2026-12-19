@@ -90,7 +90,7 @@ var (
 	authAbuse          *analysis.AuthAbuseDetector
 )
 
-var Version = "0.11.0-dev"
+var Version = "0.11.1-dev"
 
 var rootCmd = &cobra.Command{
 	Use:          "caddy-analyze [flags] [source...]",
@@ -107,7 +107,7 @@ Sources:
   journalctl://unit      systemd unit
 
 Subcommands:
-  tail [source...]       Colorized real-time log viewer
+  tail [source...]       Real-time log stream (table, JSON Lines, CSV)
   top <dimension>        Quick top-N metric inspector (path, ip, ua, status, method, host, bandwidth, country, city, asn)
   diff <log1> <log2>     Compare two log files for RPS shifts, 5xx spikes, and latency changes
   baseline save <source...> Save a versioned JSON baseline with --output

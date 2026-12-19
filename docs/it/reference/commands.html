@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../../it/reference/cli.html">Riferimento</a><span class="sep">/</span><span>Tutti i comandi</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · aggiornata <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.1</a> · aggiornata <time datetime="2026-12-19">2026-12-19</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>Tutti i comandi</h1>
 <p>Questa pagina spiega cosa fa ogni comando, cosa legge o modifica e quale modalità scegliere. Usa <code>caddy-analyze &lt;comando&gt; --help</code> per vedere i flag esatti del binario installato. La sezione completa dei flag distingue opzioni persistenti, modalità solo root e opzioni proprie dei comandi.</p>
 
@@ -113,14 +113,15 @@ caddy-analyze --from 2h --5xx --slow 500ms access.log
 caddy-analyze --format loki --remote-url https://logs.example/api/prom/push access.log</code></pre>
 
 <h2 id="tail">tail</h2>
-<pre><code>caddy-analyze tail [source...] [--detect] [--show-host]</code></pre>
-<p><code>--show-host</code> mostra l'header HTTP Host registrato, inclusa l'eventuale porta, accanto al percorso. È disattivato per impostazione predefinita e non modifica gli eventi operativi.</p>
+<pre><code>caddy-analyze tail [source...] [--detect] [--show-host] [--format table|json|csv]</code></pre>
+<p>Nella tabella, <code>--show-host</code> mostra l'header HTTP Host registrato, inclusa l'eventuale porta, accanto al percorso. È disattivato per impostazione predefinita e non modifica gli eventi operativi.</p>
 <p>Trasmette le voci appena arrivano e colora stato, metodo, percorso, latenza e IP client. È la scelta interattiva per diagnosticare un servizio attivo. <code>--detect</code> evidenzia inline le richieste sospette e non modifica il firewall. I filtri si applicano anche qui.</p>
-<p><code>tail</code> e gli elenchi filtrati mostrano <code>YYYY-MM-DD HH:MM:SS</code> sia per le richieste HTTP sia per gli eventi operativi, permettendo di distinguere i giorni nei log storici.</p>
+<p>La tabella predefinita e gli elenchi filtrati mostrano <code>YYYY-MM-DD HH:MM:SS</code>. Usa <code>--format json</code> per ottenere un oggetto JSON per riga o <code>--format csv</code> per un'intestazione seguita dalle righe in streaming. Entrambi i formati includono richieste HTTP ed eventi operativi, usano timestamp RFC 3339 e includono sempre il campo host per le richieste HTTP. <code>--detect</code> aggiunge le etichette dei rilevamenti alle richieste HTTP.</p>
 <pre><code>2026-10-08 21:19:24  404 WARN  GET /.env.production  (5.56 KB, 2.19ms) - 203.0.113.10</code></pre>
 <pre><code>caddy-analyze tail docker://caddy --detect --5xx
 caddy-analyze tail --grep '/admin|wp-login' /var/log/caddy/access.log</code></pre>
-<pre><code>caddy-analyze tail --detect --show-host /var/log/caddy/*.log</code></pre>
+<pre><code>caddy-analyze tail --detect --show-host /var/log/caddy/*.log
+caddy-analyze tail -f json /var/log/caddy/access.log</code></pre>
 
 <h2 id="suppress">suppress</h2>
 <pre><code>caddy-analyze suppress validate suppression.yaml
@@ -216,7 +217,7 @@ caddy-analyze export-sigma - | sigma check</code></pre>
 <p>Controlla e installa una release verificata da GitHub. L'installazione è fail-closed: cosign deve validare il manifest firmato e l'hash dell'archivio deve corrispondere. <code>--check</code> non installa, <code>--version</code> fissa un tag, <code>--force</code> consente reinstallazione o downgrade e <code>--install-dir</code> sceglie la directory. Se la verifica fallisce il binario corrente resta intatto.</p>
 <pre><code>caddy-analyze update --check
 sudo caddy-analyze update
-caddy-analyze update --version v0.11.0 --install-dir ~/.local/bin</code></pre>
+caddy-analyze update --version v0.11.1 --install-dir ~/.local/bin</code></pre>
 
 <h2 id="completion">completion e versione</h2>
 <pre><code>caddy-analyze --version

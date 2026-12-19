@@ -1,8 +1,10 @@
 package parser
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lenny-ts/caddy-analyzer/pkg/types"
 )
@@ -43,6 +45,9 @@ func TestParseValidCaddyLog(t *testing.T) {
 	if entry.TLSVersion != "TLS 1.3" {
 		t.Errorf("expected TLS 1.3, got %s", entry.TLSVersion)
 	}
+	if entry.TLSCipher != "4865" || entry.TLSServerName != "lusvecciatore.duckdns.org" {
+		t.Errorf("unexpected TLS metadata: cipher %q, server name %q", entry.TLSCipher, entry.TLSServerName)
+	}
 	if entry.Browser != "Edge" {
 		t.Errorf("expected Edge, got %s", entry.Browser)
 	}
@@ -51,6 +56,66 @@ func TestParseValidCaddyLog(t *testing.T) {
 	}
 	if entry.RefererDomain != "lusvecciatore.duckdns.org" {
 		t.Errorf("expected referer domain, got %s", entry.RefererDomain)
+	}
+}
+
+func TestParseResponseContentType(t *testing.T) {
+	tests := []struct {
+		name    string
+		headers string
+		want    string
+	}{
+		{"canonical", `{"Content-Type":["text/plain","application/json"]}`, "text/plain"},
+		{"lowercase", `{"content-type":["application/json"]}`, "application/json"},
+		{"canonical preferred", `{"Content-Type":["text/plain"],"content-type":["application/json"]}`, "text/plain"},
+		{"empty values", `{"Content-Type":[]}`, ""},
+		{"unrelated", `{"Server":["Caddy"]}`, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entry := mustParseHTTP(t, `{"msg":"handled request","resp_headers":`+tt.headers+`}`)
+			if entry.ContentType != tt.want {
+				t.Errorf("ContentType = %q, want %q", entry.ContentType, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseFractionalTimestamp(t *testing.T) {
+	want := time.Unix(1785148431, 250000000)
+	httpEntry := mustParseHTTP(t, `{"msg":"handled request","ts":1785148431.25}`)
+	if !httpEntry.Timestamp.Equal(want) {
+		t.Errorf("request timestamp = %v, want %v", httpEntry.Timestamp, want)
+	}
+	entry, err := Parse(`{"msg":"server started","ts":1785148431.25}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	operational, ok := entry.(*types.OperationalEntry)
+	if !ok {
+		t.Fatalf("entry type = %T, want *types.OperationalEntry", entry)
+	}
+	if !operational.Timestamp.Equal(want) {
+		t.Errorf("operational timestamp = %v, want %v", operational.Timestamp, want)
+	}
+}
+
+func TestParseTLSVersions(t *testing.T) {
+	tests := []struct {
+		version int
+		want    string
+	}{
+		{769, "TLS 1.0"},
+		{770, "TLS 1.1"},
+		{771, "TLS 1.2"},
+		{772, "TLS 1.3"},
+		{773, "TLS 0x305"},
+	}
+	for _, tt := range tests {
+		line := fmt.Sprintf(`{"msg":"handled request","request":{"tls":{"version":%d}}}`, tt.version)
+		if got := mustParseHTTP(t, line).TLSVersion; got != tt.want {
+			t.Errorf("TLSVersion for %d = %q, want %q", tt.version, got, tt.want)
+		}
 	}
 }
 

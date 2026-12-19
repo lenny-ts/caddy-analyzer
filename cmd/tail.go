@@ -2,9 +2,13 @@ package cmd
 
 import (
 	"context"
+	"encoding/csv"
+	"encoding/json"
 	"fmt"
+	"os"
 	"os/signal"
 	"sort"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -81,7 +85,8 @@ var (
 
 var tailCmd = &cobra.Command{
 	Use:          "tail [source...]",
-	Short:        "Stream and colorize Caddy access logs in real time",
+	Short:        "Stream Caddy logs as a colorized table, JSON Lines, or CSV",
+	Long:         "Stream Caddy access and operational logs in real time. Use --format (or -f) with table (the default), json (one object per line), or csv.",
 	RunE:         runTail,
 	SilenceUsage: true,
 }
@@ -89,10 +94,32 @@ var tailCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(tailCmd)
 	tailCmd.Flags().BoolVarP(&tailDetect, "detect", "d", false, "Highlight suspicious entries inline (SQLi, XSS, scanners, etc.)")
-	tailCmd.Flags().BoolVar(&tailShowHost, "show-host", false, "Show the request Host header on each access log line")
+	tailCmd.Flags().BoolVar(&tailShowHost, "show-host", false, "Show the request Host header in table output (always included in JSON and CSV)")
+}
+
+// tailFormat resolves --format for the streaming tail view. Only formats
+// that can be emitted entry by entry are supported; anything else is an
+// error instead of being silently ignored.
+func tailFormat() (output.Format, error) {
+	switch strings.ToLower(flagFormat) {
+	case "table", "json", "csv":
+		return output.ParseFormat(flagFormat), nil
+	default:
+		return "", fmt.Errorf("unsupported --format %q for tail (supported: table, json, csv)", flagFormat)
+	}
+}
+
+var tailCSVHeader = []string{
+	"timestamp", "type", "method", "path", "host", "status", "size",
+	"duration", "remote_ip", "level", "logger", "message", "detections",
 }
 
 func runTail(cmd *cobra.Command, args []string) error {
+	format, err := tailFormat()
+	if err != nil {
+		return err
+	}
+
 	sources, err := resolveSources(args)
 	if err != nil {
 		return err
@@ -122,6 +149,18 @@ func runTail(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	var jsonW *json.Encoder
+	var csvW *csv.Writer
+	switch format {
+	case output.FormatJSON:
+		jsonW = json.NewEncoder(os.Stdout)
+	case output.FormatCSV:
+		csvW = csv.NewWriter(os.Stdout)
+		if err := writeTailCSVRow(csvW, tailCSVHeader); err != nil {
+			return fmt.Errorf("write tail output: %w", err)
+		}
+	}
+
 	for line := range fanInFollow(ctx, sources) {
 		entry, err := parser.Parse(line)
 		if err != nil || entry == nil {
@@ -137,19 +176,103 @@ func runTail(cmd *cobra.Command, args []string) error {
 			if !analysis.MatchEntry(e, filters) {
 				continue
 			}
-			if err := printColorizedLog(e, det, tailShowHost); err != nil {
-				break
+			if err := printTailLog(e, det, tailShowHost, jsonW, csvW); err != nil {
+				return fmt.Errorf("write tail output: %w", err)
 			}
 		case *types.OperationalEntry:
 			if !analysis.MatchOperational(e, filters) {
 				continue
 			}
-			if err := printColorizedOperational(e); err != nil {
-				break
+			if err := printTailOperational(e, jsonW, csvW); err != nil {
+				return fmt.Errorf("write tail output: %w", err)
 			}
 		}
 	}
 	return nil
+}
+
+func tailDetectionSummary(detections []analysis.Detection) (labels []string, maxConfidence int) {
+	seen := make(map[analysis.DetectionType]bool)
+	for _, d := range detections {
+		if seen[d.Type] {
+			continue
+		}
+		seen[d.Type] = true
+		if label, ok := tailDetectLabels[d.Type]; ok {
+			labels = append(labels, label)
+		}
+		maxConfidence = max(maxConfidence, d.Confidence)
+	}
+	return labels, maxConfidence
+}
+
+func printTailLog(e *types.LogEntry, det *analysis.Detector, showHost bool, jsonW *json.Encoder, csvW *csv.Writer) error {
+	if jsonW == nil && csvW == nil {
+		return printColorizedLog(e, det, showHost)
+	}
+	path, ip, host := e.Path(), e.RemoteIP, e.Host
+	if flagDefang {
+		path, ip = output.Defang(path), output.Defang(ip)
+		host = strings.ReplaceAll(host, ".", "[.]")
+	}
+	var labels []string
+	if det != nil {
+		labels, _ = tailDetectionSummary(det.DetectAll(e))
+	}
+	if labels == nil {
+		labels = []string{}
+	}
+	if jsonW != nil {
+		return jsonW.Encode(map[string]any{
+			"type":       "access",
+			"timestamp":  e.Timestamp.Format(time.RFC3339Nano),
+			"method":     e.Method,
+			"path":       path,
+			"host":       host,
+			"status":     e.Status,
+			"size":       e.Size,
+			"duration":   e.Duration,
+			"remote_ip":  ip,
+			"detections": labels,
+		})
+	}
+	return writeTailCSVRow(csvW, []string{
+		e.Timestamp.Format(time.RFC3339Nano), "access", e.Method, path, host,
+		strconv.Itoa(e.Status), strconv.FormatInt(e.Size, 10),
+		strconv.FormatFloat(e.Duration, 'g', -1, 64), ip,
+		"", "", "", strings.Join(labels, ";"),
+	})
+}
+
+func printTailOperational(e *types.OperationalEntry, jsonW *json.Encoder, csvW *csv.Writer) error {
+	if jsonW == nil && csvW == nil {
+		return printColorizedOperational(e)
+	}
+	msg := e.Msg
+	if flagDefang {
+		msg = output.Defang(msg)
+	}
+	if jsonW != nil {
+		return jsonW.Encode(map[string]any{
+			"type":      "operational",
+			"timestamp": e.Timestamp.Format(time.RFC3339Nano),
+			"level":     e.EffectiveLevel(),
+			"logger":    e.Logger,
+			"message":   msg,
+		})
+	}
+	return writeTailCSVRow(csvW, []string{
+		e.Timestamp.Format(time.RFC3339Nano), "operational", "", "", "", "", "",
+		"", "", e.EffectiveLevel(), e.Logger, msg, "",
+	})
+}
+
+func writeTailCSVRow(csvW *csv.Writer, fields []string) error {
+	if err := csvW.Write(fields); err != nil {
+		return err
+	}
+	csvW.Flush()
+	return csvW.Error()
 }
 
 func printColorizedLog(e *types.LogEntry, det *analysis.Detector, showHost bool) error {
@@ -196,21 +319,7 @@ func printColorizedLog(e *types.LogEntry, det *analysis.Detector, showHost bool)
 	ipStyled := styleTailIP.Render(ipStr)
 	threatSuffix := ""
 	if len(dets) > 0 {
-		var labels []string
-		maxConf := 0
-		seen := make(map[analysis.DetectionType]bool)
-		for _, d := range dets {
-			if seen[d.Type] {
-				continue
-			}
-			seen[d.Type] = true
-			if label, ok := tailDetectLabels[d.Type]; ok {
-				labels = append(labels, label)
-			}
-			if d.Confidence > maxConf {
-				maxConf = d.Confidence
-			}
-		}
+		labels, maxConf := tailDetectionSummary(dets)
 
 		var ipStyle, threatStyle lipgloss.Style
 		switch {

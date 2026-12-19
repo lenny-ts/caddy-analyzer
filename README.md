@@ -296,9 +296,11 @@ Suspicious entries are highlighted with **zero visual noise**:
 
 Clean entries look identical to `tail` without `--detect` — no markers, no badges, no extra lines. Works with `--defang` for safe IOC sharing.
 
-`tail` and filtered listings show `YYYY-MM-DD HH:MM:SS` for HTTP requests and operational events, so historical entries remain distinguishable across days.
+The default tail table and filtered listings show `YYYY-MM-DD HH:MM:SS` for HTTP requests and operational events.
 
 Use `tail --show-host` to show the request's `Host` header (including its port when present) on access log lines. This is useful when tailing multiple virtual hosts: `caddy-analyze tail --detect --show-host /var/log/caddy/*.log`.
+
+Use `tail -f json` for one JSON object per line or `tail -f csv` for a header followed by streamed rows. Both include access and operational events, use RFC 3339 timestamps, and always include the host field for access entries.
 
 > **Note:** `--detect` is a local flag on `tail` (not the root-level `--detect`). Run `caddy-analyze tail --help` for details.
 
@@ -312,7 +314,7 @@ When stderr is a terminal, one-shot analysis shows a percentage when it can coun
 
 ## Installation
 
-Go **1.25.13 or newer** is required for `go install` or building from source. Prebuilt binaries and Docker images do not require a local Go toolchain.
+Go **1.25.13 or newer** is required for `go install` or building from source. Official binaries and Docker images are built with Go 1.26.12 and do not require a local Go toolchain.
 
 ```bash
 # Linux / macOS
@@ -335,7 +337,7 @@ Once installed, self-update with signature verification (cosign keyless + SHA256
 ```bash
 caddy-analyze update                     # install the latest verified release
 caddy-analyze update --check             # report availability only
-caddy-analyze update --version v0.11.0   # pin an exact release
+caddy-analyze update --version v0.11.1   # pin an exact release
 sudo caddy-analyze update                # when the binary is in a root-owned path
 ```
 
@@ -440,7 +442,7 @@ The full documentation is available at **[lenny-ts.github.io/caddy-analyzer](htt
 caddy-analyze [flags] [source...]
 
 Subcommands:
-  tail                         Stream and colorize logs in real time
+  tail                         Stream logs as a colorized table, JSON Lines, or CSV
   top <dimension>              Top-N metric inspector (path, ip, ua, status, method, host, bandwidth, country, city, asn)
   diff <baseline> <target>     Compare two log files
   baseline save                Save a versioned analysis baseline
@@ -473,7 +475,7 @@ returned as a command error.
 | `--explain` | | `false` | Explain one-shot detection matches on stderr (requires `--detect`) |
 | `--show-suppressed` | | `false` | Include suppression audit details in local `--detect` reports |
 | `--suppression-file` | | `""` | Append detection exceptions from a standalone YAML or JSON file |
-| `--show-host` | | `false` | Show the logged request's `Host` header (`tail` only) |
+| `--show-host` | | `false` | Show the logged request's `Host` header in the `tail` table |
 | `--format` | `-f` | `table` | Output format: `table`, `json`, `csv`, `html`, `elasticsearch`, `opensearch`, `loki` |
 | `--output` | `-o` | `""` | Write report to file |
 | `--remote-url` | | `""` | HTTP endpoint for Elasticsearch/OpenSearch bulk or Loki push |

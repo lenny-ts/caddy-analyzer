@@ -75,10 +75,23 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../it/index.html">Panoramica</a><span class="sep">/</span><span>Registro delle modifiche</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · aggiornata <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.1</a> · aggiornata <time datetime="2026-12-19">2026-12-19</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>Registro delle modifiche</h1>
 <p>Tutte le modifiche rilevanti a <code>caddy-analyzer</code> saranno documentate in questo file.</p>
 <p>Il formato si basa su <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a> e questo progetto aderisce al <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
+
+<h2 id="0-11-1">0.11.1 — 2026-12-19</h2>
+<h3 id="corretto">Corretto</h3>
+<ul>
+<li><strong>Output di tail (#181, #182)</strong>: <code>tail -f json</code> produce un oggetto JSON per riga; <code>tail -f csv</code> produce un'intestazione seguita dalle righe in streaming. Entrambi includono richieste HTTP ed eventi operativi. I formati non supportati e gli errori di scrittura vengono segnalati.</li>
+<li><strong>Lettura dei log (#178)</strong>: riconosce l'header di risposta <code>Content-Type</code> indipendentemente da maiuscole e minuscole e segnala gli errori dei processi Docker, Kubernetes e journald senza perdere l'ultima riga priva di terminatore.</li>
+<li><strong>Blocklist (#179)</strong>: un download fallito conserva l'ultimo feed valido fino alla scadenza di sette giorni anche a processo avviato. Gli indirizzi IPv4 mappati in IPv6 senza prefisso vengono interpretati come singoli indirizzi IPv4.</li>
+</ul>
+<h3 id="modificato">Modificato</h3>
+<ul>
+<li>I test di mutazione hanno limiti di esecuzione e segnalano i fallimenti. L'azione GitHub per le release passa alla 3.0.5.</li>
+<li>I binari ufficiali e le immagini Docker vengono compilati con Go 1.26.12 per includere le correzioni di sicurezza della libreria standard. Per compilare dai sorgenti resta necessario almeno Go 1.25.13.</li>
+</ul>
 
 <h2 id="0-11-0">0.11.0 — 2026-12-04</h2>
 <h3 id="aggiunto">Aggiunto</h3>
@@ -87,13 +100,13 @@
 <li><strong>Audit locale</strong>: <code>--detect --show-suppressed</code> mostra le eccezioni in una sezione separata. I rilevamenti esclusi non attivano blocchi o notifiche di Guard e non vengono esportati; le protezioni indipendenti restano attive.</li>
 <li><strong>Host in tail</strong>: <code>tail --show-host</code> mostra l'header <code>Host</code> con l'eventuale porta senza cambiare l'output predefinito.</li>
 </ul>
-<h3 id="modificato">Modificato</h3>
+<h3 id="modificato-2">Modificato</h3>
 <ul><li>Report su Coveralls e soglia CI dell'80% di copertura complessiva delle istruzioni Go. Aggiornate le dipendenze mantenendo Go 1.25.13.</li></ul>
-<h3 id="corretto">Corretto</h3>
+<h3 id="corretto-2">Corretto</h3>
 <ul><li><code>config set</code> conserva le impostazioni esistenti; una configurazione non valida interrompe l'avvio normale.</li><li>L'analisi baseline funziona senza GeoIP.</li><li>Il deploy Pages attende l'artifact e usa un nome diverso per ogni tentativo.</li><li><code>make build</code> ricompila i sorgenti modificati anche quando esiste già un binario.</li></ul>
 
 <h2 id="0-10-1">0.10.1 — 2026-11-21</h2>
-<h3 id="corretto-2">Corretto</h3>
+<h3 id="corretto-3">Corretto</h3>
 <ul>
 <li><strong>Verifica degli aggiornamenti</strong>: le release vengono pubblicate solo dopo il caricamento del bundle firmato, della radice di fiducia e dei file di firma legacy. L'updater non richiede più i file legacy quando è disponibile un bundle moderno.</li>
 </ul>
@@ -103,14 +116,14 @@
 <ul>
 <li><strong>Spiegazione del rilevamento (#155)</strong>: <code>rules test</code> verifica localmente URI e header, anche con regole personalizzate. <code>--detect --explain</code> mostra il match e la normalizzazione su stderr senza cambiare il report.</li>
 </ul>
-<h3 id="corretto-3">Corretto</h3>
+<h3 id="corretto-4">Corretto</h3>
 <ul>
 <li><strong>Righe troppo lunghe (#156)</strong>: vengono saltate e conteggiate senza perdere le righe successive; vengono recuperati i record preceduti da byte NUL e il buffer è limitato anche in modalità follow.</li>
 <li><strong>Errori di lettura (#149, #150)</strong>: file illeggibili ed errori effettivi di lettura da stdin producono un codice di uscita non zero nell'analisi non continua.</li>
 <li><strong>Saturazione auth-abuse (#157)</strong>: vengono mantenute le evidenze più recenti; a parità di timestamp vale l'ordine di arrivo. Guard segnala gli scarti.</li>
 <li><strong>Commenti nelle blocklist (#151)</strong>: accetta voci IP e CIDR seguite da spazi e un commento.</li>
 </ul>
-<h3 id="modificato-2">Modificato</h3>
+<h3 id="modificato-3">Modificato</h3>
 <ul>
 <li><strong>Note di release</strong>: il testo su GitHub viene generato dal changelog prima della pubblicazione.</li>
 </ul>
@@ -123,12 +136,12 @@
 <li><strong>Ban progressivi (#109)</strong>: escalation opt-in da durata base ad almeno 1h, 24h e 168h, storico persistente e comandi per ispezionarlo/azzerarlo.</li>
 <li><strong>NetAPI honeypot</strong>: nono feed predefinito, IPv4 osservati nelle ultime 48h, aggiornato ogni ora; CC BY 4.0, nessuna chiave API.</li>
 </ul>
-<h3 id="modificato-3">Modificato</h3>
+<h3 id="modificato-4">Modificato</h3>
 <ul>
 <li><strong>Whitelist (#118, #130)</strong>: reload ogni 30 secondi, rimozione dei ban IP/subnet che coprono nuove esenzioni, ultima lista valida conservata dopo errori runtime. File malformati/illeggibili impediscono l'avvio CLI.</li>
 <li><strong>CI e release</strong>: controlli su develop, aggiornamento delle GitHub Actions fissate e selezione della toolchain compatibile per gli scanner.</li>
 </ul>
-<h3 id="corretto-4">Corretto</h3>
+<h3 id="corretto-5">Corretto</h3>
 <ul>
 <li><strong>Scritture whitelist concorrenti</strong>: lock tra processi e sostituzione atomica evitano aggiornamenti persi e letture parziali; FIFO e file non regolari vengono rifiutati dal loader del guard.</li>
 <li><strong>Diagnostica</strong>: nessun fallback per log espliciti errati, verifica iptables/DOCKER-USER per Docker, rifiuto dei GeoIP corrotti e dei file non regolari; errori di validazione della configurazione inclusi nel report.</li>
@@ -137,11 +150,11 @@
 </ul>
 
 <h2 id="0-8-1">0.8.1 — 2026-10-19</h2>
-<h3 id="corretto-5">Corretto</h3>
+<h3 id="corretto-6">Corretto</h3>
 <ul>
 <li><strong>Immagine Docker mancante (#120)</strong>: pubblicazione su <code>ghcr.io/lenny-ts/caddy-analyzer</code> dopo i rilasci riusciti per Linux amd64 e arm64, con tag di versione con e senza <code>v</code>. Solo le release stabili aggiornano <code>latest</code>. Il workflow verifica la versione dell'immagine pubblicata.</li>
 </ul>
-<h3 id="modificato-4">Modificato</h3>
+<h3 id="modificato-5">Modificato</h3>
 <ul>
 <li><strong>Build Docker</strong>: cross-compilazione Go sulla piattaforma di build e cache dei layer su GitHub Actions, evitando la compilazione emulata ARM64.</li>
 <li><strong>Documentazione del rilascio</strong>: aggiunti pull Docker con versione, build locali e verifica iniziale della visibilità pubblica del package; chart Helm aggiornato all'app 0.8.1.</li>
@@ -152,13 +165,13 @@
 <ul>
 <li><strong>Protezione automatica dall'auto-ban in guard</strong>: rileva per default gli IP delle interfacce e di uscita pubblica, li aggiorna ogni 30 secondi e prima dei nuovi ban e protegge gli indirizzi dinamici da soglie, pattern, feed, regole geografiche e subnet che li contengono. <code>--protect-self=false</code> disabilita il rilevamento.</li>
 </ul>
-<h3 id="modificato-5">Modificato</h3>
+<h3 id="modificato-6">Modificato</h3>
 <ul>
 <li><strong>Requisiti di rete di guard</strong>: rilevamento HTTPS diretto e specifico per famiglia tramite ipify, con icanhazip come alternativa. Un errore all'avvio impedisce a guard di partire; durante l'esecuzione sospende i nuovi ban e indica di riavviare con <code>--protect-self=false</code>. Le whitelist esplicite restano disponibili.</li>
 <li><strong>Indicazioni per l'aggiornamento di guard</strong>: il rilevamento ignora il proxy HTTP, verifica ogni famiglia richiesta e aggiunge latenza sincrona prima dei ban (4 secondi per richiesta, 10 complessivi). I servizi nelle reti limitate possono aggiungere <code>--protect-self=false</code> agli argomenti di avvio; gli IP amministratore remoti richiedono ancora voci whitelist separate.</li>
 <li><strong>Documentazione del rilascio</strong>: aggiornate le pagine inglesi e italiane di guard, CLI, configurazione, risoluzione problemi, FAQ, architettura e API, con esempi per amministratori remoti e reti limitate.</li>
 </ul>
-<h3 id="corretto-6">Corretto</h3>
+<h3 id="corretto-7">Corretto</h3>
 <ul>
 <li><strong>Ban salvati su IP protetti</strong>: non ricrea i ban sugli IP del server o autorizzati; rimuove regole firewall e stato corrispondenti, riprovando le rimozioni fallite.</li>
 <li><strong>Scadenze obsolete</strong>: le scadenze lasciate dopo la pulizia non rimuovono ban più recenti e non producono eventi di sblocco duplicati.</li>
@@ -166,18 +179,18 @@
 </ul>
 
 <h2 id="0-7-5">0.7.5 — 2026-10-10</h2>
-<h3 id="modificato-6">Modificato</h3>
+<h3 id="modificato-7">Modificato</h3>
 <ul>
 <li><strong>Date negli elenchi dei log (#115)</strong>: <code>tail</code> e gli elenchi filtrati mostrano ora <code>YYYY-MM-DD HH:MM:SS</code> per richieste HTTP ed eventi operativi, permettendo di distinguere i giorni nei log storici.</li>
 <li><strong>Dipendenze delle action di rilascio (#114)</strong>: aggiornate le revisioni fissate di <code>anchore/sbom-action</code> alla v0.24.3 e <code>sigstore/cosign-installer</code> alla v4.1.2 (Cosign v3.0.6).</li>
 </ul>
-<h3 id="corretto-7">Corretto</h3>
+<h3 id="corretto-8">Corretto</h3>
 <ul>
 <li><strong>Compatibilità del rilascio con Cosign 3</strong>: conservati i file di firma e certificato insieme al bundle Sigstore disabilitando il percorso signing-config, per mantenere la verifica con gli updater precedenti.</li>
 </ul>
 
 <h2 id="0-7-4">0.7.4 — 2026-09-28</h2>
-<h3 id="corretto-8">Corretto</h3>
+<h3 id="corretto-9">Corretto</h3>
 <ul>
 <li><strong>Righe grandi nei log di accesso Caddy</strong>: accetta record fino a 16 MiB invece di fermarsi al limite di 1 MiB di <code>bufio.Scanner</code>, permettendo a <code>--detect</code> di analizzare entry con header o URI molto grandi.</li>
 </ul>
@@ -187,24 +200,24 @@
 <ul>
 <li><strong>Domini principali nella dashboard live (#104)</strong>: <code>--watch</code> include una nona scheda dedicata (tasto <code>6</code>) con i primi 20 host per numero di richieste. User agent, Geo e Operativo passano rispettivamente ai tasti <code>7</code>, <code>8</code> e <code>9</code>.</li>
 </ul>
-<h3 id="modificato-7">Modificato</h3>
+<h3 id="modificato-8">Modificato</h3>
 <ul>
 <li><strong>Dipendenze GitHub Actions (#103)</strong>: aggiornate alle revisioni correnti e fissate le action per checkout, lint, Pages, SBOM, GoReleaser, Cosign e pubblicazione release.</li>
 </ul>
-<h3 id="corretto-9">Corretto</h3>
+<h3 id="corretto-10">Corretto</h3>
 <ul>
 <li><strong>Toolchain CI di Govulncheck (#104)</strong>: la scansione puo scaricare la toolchain Go richiesta dall'ultima versione di <code>govulncheck</code>, mentre il progetto resta su Go 1.25.</li>
 </ul>
 
 <h2 id="0-7-2">0.7.2 — 2026-09-05</h2>
-<h3 id="corretto-10">Corretto</h3>
+<h3 id="corretto-11">Corretto</h3>
 <ul>
 <li><strong>Leggibilità dei path sui terminali chiari (#100)</strong>: i path delle richieste in <code>tail</code> e nello stream live di <code>--watch</code> non usano più il bianco brillante (<code>255</code>), illeggibile su sfondo bianco. Ora usano il colore predefinito del terminale in grassetto, restando leggibili sia sui temi chiari sia su quelli scuri senza flag o configurazioni.</li>
 <li><strong>Verifica cosign del self-update</strong>: <code>caddy-analyze update</code> falliva con <code>--trusted-root only supported with --new-bundle-format</code> perché le release pubblicavano bundle nel vecchio formato. Ora le release pubblicano bundle Sigstore nel nuovo formato e l'updater ripiega sui sidecar legacy (certificato/firma) quando il bundle non è nuovo.</li>
 </ul>
 
 <h2 id="0-7-1">0.7.1 — 2026-09-01</h2>
-<h3 id="corretto-11">Corretto</h3>
+<h3 id="corretto-12">Corretto</h3>
 <ul>
 <li><strong>Barra di avanzamento per analisi grandi</strong>: i file locali finiti mostrano nuovamente l'avanzamento deterministico, incluso <code>--detect</code>; le sorgenti streaming mantengono lo spinner animato.</li>
 <li><strong>Avanzamento durante la detection</strong>: lo spinner procede in modo indipendente mentre il rilevamento esegue elaborazioni costose, senza aspettare la prossima entry.</li>
@@ -238,13 +251,13 @@
 </ul>
 
 <h2 id="0-6-5">0.6.5 — 2026-09-01</h2>
-<h3 id="corretto-12">Corretto</h3>
+<h3 id="corretto-13">Corretto</h3>
 <ul>
 <li><strong>Selezione del checksum cosign per piattaforma</strong>: seleziona l'asset cosign scaricato esatto invece della prima voce <code>cosign</code> nel manifest multi-piattaforma.</li>
 </ul>
 
 <h2 id="0-6-4">0.6.4 — 2026-08-31</h2>
-<h3 id="corretto-13">Corretto</h3>
+<h3 id="corretto-14">Corretto</h3>
 <ul>
 <li><strong>Ricerca della release con <code>update --version</code></strong>: mantiene il prefisso <code>v</code> quando interroga GitHub per il tag di una release specifica.</li>
 </ul>
@@ -256,18 +269,18 @@
 </ul>
 
 <h2 id="0-6-3">0.6.3 — 2026-08-31</h2>
-<h3 id="corretto-14">Corretto</h3>
+<h3 id="corretto-15">Corretto</h3>
 <ul>
 <li><strong>Download automatico di cosign</strong>: usa il nome attuale dell'asset <code>cosign_checksums.txt</code> durante il download di cosign per la verifica della firma.</li>
 </ul>
 
 <h2 id="0-6-2">0.6.2 — 2026-08-31</h2>
-<h3 id="corretto-15">Corretto</h3>
+<h3 id="corretto-16">Corretto</h3>
 <ul>
 <li><strong>Defanging selettivo (#63)</strong>: gli indirizzi IPv4 vengono ora validati prima del defanging, evitando di modificare numeri di versione e sequenze numeriche puntate non valide. PR #85 — @TLNing260310</li>
 <li><strong><code>--trust-forwarded</code> ignorato in <code>top</code> e <code>tail</code></strong>: gli IP client inoltrati vengono ora applicati prima dei filtri e dell'enrichment GeoIP in entrambi i sottocomandi. Chiude l'issue #64.</li>
 </ul>
-<h3 id="modificato-8">Modificato</h3>
+<h3 id="modificato-9">Modificato</h3>
 <ul>
 <li><strong>Refactor della documentazione (#86)</strong>: il sito della documentazione è stato ricostruito con una struttura a template, pagine in inglese e italiano, navigazione condivisa e riferimenti aggiornati. PR #86 — @lenny-ts</li>
 </ul>
@@ -278,7 +291,7 @@
 <li><strong>Filtri GeoIP per le entry (#37)</strong>: <code>--country</code>, <code>--exclude-country</code>, <code>--asn</code>, <code>--exclude-asn</code> filtrano le entry dei log in base ai dati GeoIP. Supporta sia codici ISO (<code>IT</code>, <code>US</code>) sia nomi di paesi (<code>Italy</code>, <code>United States</code>). — @lenny-ts</li>
 <li><strong>Download automatico di cosign (#62)</strong>: <code>caddy-analyze update</code> ora scarica automaticamente cosign per la verifica della firma quando non e installato, eliminando il requisito di configurazione manuale. — @lenny-ts</li>
 </ul>
-<h3 id="corretto-16">Corretto</h3>
+<h3 id="corretto-17">Corretto</h3>
 <ul>
 <li><strong>L'output di guard ora mostra i ban da blocklist/country-block (#83)</strong>: i ban da blocklist e country-block venivano registrati solo nell'audit, ma non mostrati nell'output del terminale. — @lenny-ts</li>
 <li><strong>Sblocco idempotente</strong>: <code>unban</code> e la scadenza di guard non falliscono piu con "partial unblock failures" quando la regola iptables non esiste in una catena (modalita hybrid). — @lenny-ts</li>
@@ -291,25 +304,25 @@
 <li><strong>Comando whitelist</strong>: <code>caddy-analyze whitelist --add/--remove/--list/--init</code> gestisce l'elenco never-block. Caricato automaticamente da guard tramite <code>/etc/caddy-analyzer/whitelist.txt</code>. — @lenny-ts</li>
 <li><strong>Flag di tuning operativo (#56)</strong>: <code>--geo-cache-ttl</code>, <code>--geo-cache-size</code>, <code>--iptables-timeout</code> sostituiscono le costanti a tempo di compilazione. — @dchaudhari7177</li>
 </ul>
-<h3 id="corretto-17">Corretto</h3>
+<h3 id="corretto-18">Corretto</h3>
 <ul>
 <li><strong><code>loadState</code> non ricrea le regole iptables (#79)</strong>: al riavvio di guard, <code>loadState()</code> ripristinava gli IP nella mappa in memoria ma non chiamava <code>blocker.Block()</code> per ricreare le regole iptables. Gli IP bannati potevano passare finche la finestra scorrevole non si riempiva nuovamente. — @lenny-ts</li>
 <li><strong>Arresto controllato</strong>: guard ora scarica lo stato e sopprime gli errori rumorosi "context canceled" con Ctrl+C. — @lenny-ts</li>
 <li><strong>Filtri attivi non mostrati nell'intestazione del report (#51)</strong>: <code>--max-latency</code>, <code>--min-size</code>, <code>--max-size</code>, <code>--level</code>, <code>--ops-only</code> erano omessi dalla riga "Filters:". — @dchaudhari7177</li>
 <li><strong>Duplicazione di <code>validateIP</code> / <code>validateIPOrCIDR</code> (#49)</strong>: unificate in un'unica <code>validateIP</code>. — @dchaudhari7177</li>
 </ul>
-<h3 id="modificato-9">Modificato</h3>
+<h3 id="modificato-10">Modificato</h3>
 <ul>
 <li><strong>Gli UUID delle regole Sigma ora sono RFC 4122 versione 5 (#59)</strong>: gli identificatori basati su MD5 non erano UUID validi. Ora usa <code>uuidV5</code> con uno spazio dei nomi derivato, in linea con le convenzioni Sigma. <strong>Le regole esportate prima di questa release hanno UUID diversi</strong>. — @dchaudhari7177</li>
 <li><strong>GitHub Actions fissate allo SHA (#55)</strong>: tutte le action di terze parti sono fissate agli SHA completi dei commit. — @dchaudhari7177</li>
 </ul>
 
 <h2 id="0-5-1">0.5.1 — 2026-08-29</h2>
-<h3 id="corretto-18">Corretto</h3>
+<h3 id="corretto-19">Corretto</h3>
 <ul>
 <li><strong>Il monitoraggio dei log Docker (<code>docker://</code>) non acquisiva le entry (#57)</strong>: <code>execLines</code> leggeva stdout solo tramite <code>StdoutPipe</code>, ma Caddy scrive su stderr. Sostituito con <code>io.Pipe()</code> che unisce entrambi gli stream.</li>
 </ul>
-<h3 id="modificato-10">Modificato</h3>
+<h3 id="modificato-11">Modificato</h3>
 <ul>
 <li><strong>Deduplicati <code>yamlEscape</code>/<code>yamlQuote</code></strong>: rimossa la copia esatta <code>yamlQuote</code>; i call site ora chiamano <code>yamlEscape</code> (#48).</li>
 </ul>
@@ -321,7 +334,7 @@
 <ul>
 <li><strong>Filtri GeoIP per le entry (<code>--country</code> / <code>--exclude-country</code> / <code>--asn</code> / <code>--exclude-asn</code>) (#21)</strong>: mantieni o scarta le entry in base a GeoIP. Richiede mmdb.</li>
 </ul>
-<h3 id="corretto-19">Corretto</h3>
+<h3 id="corretto-20">Corretto</h3>
 <ul>
 <li><strong>Ordine enrich-prima-del-filtro</strong>: le entry vengono arricchite con GeoIP prima del filtro quando i filtri geo sono attivi. Le esecuzioni non geo mantengono l'ottimizzazione filtro-prima.</li>
 </ul>
@@ -341,7 +354,7 @@
 </ul>
 
 <h2 id="0-4-1">0.4.1 — 2026-08-18</h2>
-<h3 id="corretto-20">Corretto</h3>
+<h3 id="corretto-21">Corretto</h3>
 <ul>
 <li><strong>Blocco apparente senza sorgente log (#19)</strong>: ora stampa un errore chiaro invece di bloccarsi su stdin TTY; <code>--watch</code> rifiuta stdin.</li>
 <li><strong>L'avvio di <code>--watch</code> bloccato dal download GeoIP</strong>: ora <code>NewGeoIPAsync</code> viene eseguito in background.</li>
@@ -349,7 +362,7 @@
 <li><strong>Percorsi di ricerca GeoIP su Windows</strong>: <code>os.UserHomeDir()</code> invece di <code>HOME</code> (#27).</li>
 <li><strong>Filtri in modalita follow/interval</strong>: applicati prima dell'arricchimento (#26).</li>
 </ul>
-<h3 id="modificato-11">Modificato</h3>
+<h3 id="modificato-12">Modificato</h3>
 <ul>
 <li><strong>Navigazione delle schede TUI</strong>: aritmetica modulare (#18).</li>
 </ul>
@@ -366,13 +379,13 @@
 <li><strong>Scheda GeoIP di <code>--watch</code></strong>: tasto <code>7</code> con arricchimento in background.</li>
 <li><strong>Sito di documentazione</strong>: documentazione iniziale in stile glassmorphism con TOC e ottimizzazioni Lighthouse.</li>
 </ul>
-<h3 id="corretto-21">Corretto</h3>
+<h3 id="corretto-22">Corretto</h3>
 <ul>
 <li><strong>URL di download GeoIP</strong>: mirror P3TERX al posto di <code>download.dbip.com</code> non piu attivo.</li>
 <li><strong>URL CINS Army</strong>: corretto.</li>
 <li><strong>Codici paese mostrati al posto dei nomi</strong>: corretto.</li>
 </ul>
-<h3 id="modificato-12">Modificato</h3>
+<h3 id="modificato-13">Modificato</h3>
 <ul>
 <li><strong>Rimosso l'enricher AbuseIPDB</strong>: rimane solo GeoIP mmdb.</li>
 <li><strong>Riepilogo di avvio di guard</strong>: ora stampa le statistiche blocklist + country-block.</li>
@@ -386,11 +399,11 @@
 <li><strong><code>export-sigma</code></strong>: 23 regole Sigma YAML con tag MITRE e uuidV5.</li>
 <li><strong><code>--defang</code></strong>, <strong><code>tail --detect</code></strong>, <strong>barra di avanzamento</strong>, <strong>GeoIP</strong>, <strong>funzionalita Guard</strong> (<code>--subnet-limit</code>, <code>--rps-anomaly</code>, <code>--cred-stuffing-limit</code>, <code>--trust-forwarded</code>), <strong><code>--state-file</code> su <code>block</code>/<code>unban</code></strong>, <strong>throughput 2×</strong>, <strong>istogramma</strong>, <strong>tag MITRE</strong>, <strong>filtri</strong> (<code>--host</code>, <code>--max-latency</code>, ecc.).</li>
 </ul>
-<h3 id="corretto-22">Corretto</h3>
+<h3 id="corretto-23">Corretto</h3>
 <ul>
 <li>Race allo spegnimento di guard, dirty-flag, <code>ListBlockedIPs</code>, sincronizzazione dello stato, regole duplicate, codici di uscita, <code>loadState</code> nei test. Timestamp zero nel rilevamento, limite di <code>PathTimestamps</code>, LRU, literal, rotazione UA, audit logger, fan-in reader, TUI, output, parser, leak cmd: consulta il git log.</li>
 </ul>
-<h3 id="modificato-13">Modificato</h3>
+<h3 id="modificato-14">Modificato</h3>
 <ul>
 <li>Nuove famiglie di pattern, Go 1.24.6, golangci-lint v2, LRU reale, cache 10K, falsi positivi dello scanner ridotti.</li>
 </ul>
@@ -400,11 +413,11 @@
 <ul>
 <li><strong>Rilevamento multi-categoria</strong> (<code>DetectAll</code>), <strong>punteggio di confidenza</strong> (1–10), <strong>audit log</strong> (<code>--audit-log</code>), <strong>persistenza dello stato</strong> (<code>--state-file</code>), <strong>allowlist</strong> (<code>--never-block*</code>), <strong>validazione</strong>, <strong>versione ldflags</strong>, <strong>gate CI</strong>, <strong>SBOM + cosign</strong>.</li>
 </ul>
-<h3 id="corretto-23">Corretto</h3>
+<h3 id="corretto-24">Corretto</h3>
 <ul>
 <li>Duplicati regex, race sulla mappa <code>blocked</code>, indice <code>parseBlockedIPs</code>, errori di <code>ParseDuration</code> ignorati, leak goroutine, perdita alla rotazione, processi zombie, installer, escaper HTML, duplicati scanner, CI Windows.</li>
 </ul>
-<h3 id="modificato-14">Modificato</h3>
+<h3 id="modificato-15">Modificato</h3>
 <ul>
 <li>Nuove famiglie di pattern, Go 1.24, pin Dockerfile, <code>iptables -S</code>, permessi <code>0750/0600</code>.</li>
 </ul>
@@ -427,7 +440,7 @@
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#0-11-0" class="toc-link">0.11.0 — 2026-12-04</a><a href="#aggiunto" class="toc-link h3">Aggiunto</a><a href="#modificato" class="toc-link h3">Modificato</a><a href="#corretto" class="toc-link h3">Corretto</a><a href="#0-10-1" class="toc-link">0.10.1 — 2026-11-21</a><a href="#corretto-2" class="toc-link h3">Corretto</a><a href="#0-10-0" class="toc-link">0.10.0 — 2026-11-21</a><a href="#aggiunto-2" class="toc-link h3">Aggiunto</a><a href="#corretto-3" class="toc-link h3">Corretto</a><a href="#modificato-2" class="toc-link h3">Modificato</a><a href="#0-9-0" class="toc-link">0.9.0 — 2026-11-16</a><a href="#aggiunto-3" class="toc-link h3">Aggiunto</a><a href="#modificato-3" class="toc-link h3">Modificato</a><a href="#corretto-4" class="toc-link h3">Corretto</a><a href="#0-8-1" class="toc-link">0.8.1 — 2026-10-19</a><a href="#corretto-5" class="toc-link h3">Corretto</a><a href="#modificato-4" class="toc-link h3">Modificato</a><a href="#0-8-0" class="toc-link">0.8.0 — 2026-10-13</a><a href="#aggiunto-4" class="toc-link h3">Aggiunto</a><a href="#modificato-5" class="toc-link h3">Modificato</a><a href="#corretto-6" class="toc-link h3">Corretto</a><a href="#0-7-5" class="toc-link">0.7.5 — 2026-10-10</a><a href="#modificato-6" class="toc-link h3">Modificato</a><a href="#corretto-7" class="toc-link h3">Corretto</a><a href="#0-7-4" class="toc-link">0.7.4 — 2026-09-28</a><a href="#corretto-8" class="toc-link h3">Corretto</a><a href="#0-7-3" class="toc-link">0.7.3 — 2026-09-12</a><a href="#aggiunto-5" class="toc-link h3">Aggiunto</a><a href="#modificato-7" class="toc-link h3">Modificato</a><a href="#corretto-9" class="toc-link h3">Corretto</a><a href="#0-7-2" class="toc-link">0.7.2 — 2026-09-05</a><a href="#corretto-10" class="toc-link h3">Corretto</a><a href="#0-7-1" class="toc-link">0.7.1 — 2026-09-01</a><a href="#corretto-11" class="toc-link h3">Corretto</a><a href="#documentazione" class="toc-link h3">Documentazione</a><a href="#0-7-0" class="toc-link">0.7.0 — 2026-09-01</a><a href="#aggiunto-6" class="toc-link h3">Aggiunto</a><a href="#sicurezza" class="toc-link h3">Sicurezza</a><a href="#0-6-6" class="toc-link">0.6.6 — 2026-09-01</a><a href="#aggiunto-7" class="toc-link h3">Aggiunto</a><a href="#0-6-5" class="toc-link">0.6.5 — 2026-09-01</a><a href="#corretto-12" class="toc-link h3">Corretto</a><a href="#0-6-4" class="toc-link">0.6.4 — 2026-08-31</a><a href="#corretto-13" class="toc-link h3">Corretto</a><a href="#aggiunto-8" class="toc-link h3">Aggiunto</a><a href="#0-6-3" class="toc-link">0.6.3 — 2026-08-31</a><a href="#corretto-14" class="toc-link h3">Corretto</a><a href="#0-6-2" class="toc-link">0.6.2 — 2026-08-31</a><a href="#corretto-15" class="toc-link h3">Corretto</a><a href="#modificato-8" class="toc-link h3">Modificato</a><a href="#0-6-1" class="toc-link">0.6.1 — 2026-08-31</a><a href="#aggiunto-9" class="toc-link h3">Aggiunto</a><a href="#corretto-16" class="toc-link h3">Corretto</a><a href="#0-6-0" class="toc-link">0.6.0 — 2026-08-30</a><a href="#aggiunto-10" class="toc-link h3">Aggiunto</a><a href="#corretto-17" class="toc-link h3">Corretto</a><a href="#modificato-9" class="toc-link h3">Modificato</a><a href="#0-5-1" class="toc-link">0.5.1 — 2026-08-29</a><a href="#corretto-18" class="toc-link h3">Corretto</a><a href="#modificato-10" class="toc-link h3">Modificato</a><a href="#corretto-anche-in-051" class="toc-link h3">Corretto (anche in 0.5.1)</a><a href="#aggiunto-11" class="toc-link h3">Aggiunto</a><a href="#corretto-19" class="toc-link h3">Corretto</a><a href="#0-5-0" class="toc-link">0.5.0 — 2026-08-22</a><a href="#aggiunto-12" class="toc-link h3">Aggiunto</a><a href="#documentazione-2" class="toc-link h3">Documentazione</a><a href="#0-4-1" class="toc-link">0.4.1 — 2026-08-18</a><a href="#corretto-20" class="toc-link h3">Corretto</a><a href="#modificato-11" class="toc-link h3">Modificato</a><a href="#0-4-0" class="toc-link">0.4.0 — 2026-08-17</a><a href="#aggiunto-13" class="toc-link h3">Aggiunto</a><a href="#corretto-21" class="toc-link h3">Corretto</a><a href="#modificato-12" class="toc-link h3">Modificato</a><a href="#0-3-0" class="toc-link">0.3.0 — 2026-08-06</a><a href="#aggiunto-14" class="toc-link h3">Aggiunto</a><a href="#corretto-22" class="toc-link h3">Corretto</a><a href="#modificato-13" class="toc-link h3">Modificato</a><a href="#0-2-0" class="toc-link">0.2.0 — 2026-08-01</a><a href="#aggiunto-15" class="toc-link h3">Aggiunto</a><a href="#corretto-23" class="toc-link h3">Corretto</a><a href="#modificato-14" class="toc-link h3">Modificato</a><a href="#0-1-3" class="toc-link">0.1.3 — 2026-07-30</a><a href="#0-1-2" class="toc-link">0.1.2 — 2026-07-29</a><a href="#0-1-1" class="toc-link">0.1.1 — 2026-07-28</a><a href="#0-1-0" class="toc-link">0.1.0 — 2026-07-28</a></nav>
+  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#0-11-1" class="toc-link">0.11.1 — 2026-12-19</a><a href="#corretto" class="toc-link h3">Corretto</a><a href="#modificato" class="toc-link h3">Modificato</a><a href="#0-11-0" class="toc-link">0.11.0 — 2026-12-04</a><a href="#aggiunto" class="toc-link h3">Aggiunto</a><a href="#modificato-2" class="toc-link h3">Modificato</a><a href="#corretto-2" class="toc-link h3">Corretto</a><a href="#0-10-1" class="toc-link">0.10.1 — 2026-11-21</a><a href="#corretto-3" class="toc-link h3">Corretto</a><a href="#0-10-0" class="toc-link">0.10.0 — 2026-11-21</a><a href="#aggiunto-2" class="toc-link h3">Aggiunto</a><a href="#corretto-4" class="toc-link h3">Corretto</a><a href="#modificato-3" class="toc-link h3">Modificato</a><a href="#0-9-0" class="toc-link">0.9.0 — 2026-11-16</a><a href="#aggiunto-3" class="toc-link h3">Aggiunto</a><a href="#modificato-4" class="toc-link h3">Modificato</a><a href="#corretto-5" class="toc-link h3">Corretto</a><a href="#0-8-1" class="toc-link">0.8.1 — 2026-10-19</a><a href="#corretto-6" class="toc-link h3">Corretto</a><a href="#modificato-5" class="toc-link h3">Modificato</a><a href="#0-8-0" class="toc-link">0.8.0 — 2026-10-13</a><a href="#aggiunto-4" class="toc-link h3">Aggiunto</a><a href="#modificato-6" class="toc-link h3">Modificato</a><a href="#corretto-7" class="toc-link h3">Corretto</a><a href="#0-7-5" class="toc-link">0.7.5 — 2026-10-10</a><a href="#modificato-7" class="toc-link h3">Modificato</a><a href="#corretto-8" class="toc-link h3">Corretto</a><a href="#0-7-4" class="toc-link">0.7.4 — 2026-09-28</a><a href="#corretto-9" class="toc-link h3">Corretto</a><a href="#0-7-3" class="toc-link">0.7.3 — 2026-09-12</a><a href="#aggiunto-5" class="toc-link h3">Aggiunto</a><a href="#modificato-8" class="toc-link h3">Modificato</a><a href="#corretto-10" class="toc-link h3">Corretto</a><a href="#0-7-2" class="toc-link">0.7.2 — 2026-09-05</a><a href="#corretto-11" class="toc-link h3">Corretto</a><a href="#0-7-1" class="toc-link">0.7.1 — 2026-09-01</a><a href="#corretto-12" class="toc-link h3">Corretto</a><a href="#documentazione" class="toc-link h3">Documentazione</a><a href="#0-7-0" class="toc-link">0.7.0 — 2026-09-01</a><a href="#aggiunto-6" class="toc-link h3">Aggiunto</a><a href="#sicurezza" class="toc-link h3">Sicurezza</a><a href="#0-6-6" class="toc-link">0.6.6 — 2026-09-01</a><a href="#aggiunto-7" class="toc-link h3">Aggiunto</a><a href="#0-6-5" class="toc-link">0.6.5 — 2026-09-01</a><a href="#corretto-13" class="toc-link h3">Corretto</a><a href="#0-6-4" class="toc-link">0.6.4 — 2026-08-31</a><a href="#corretto-14" class="toc-link h3">Corretto</a><a href="#aggiunto-8" class="toc-link h3">Aggiunto</a><a href="#0-6-3" class="toc-link">0.6.3 — 2026-08-31</a><a href="#corretto-15" class="toc-link h3">Corretto</a><a href="#0-6-2" class="toc-link">0.6.2 — 2026-08-31</a><a href="#corretto-16" class="toc-link h3">Corretto</a><a href="#modificato-9" class="toc-link h3">Modificato</a><a href="#0-6-1" class="toc-link">0.6.1 — 2026-08-31</a><a href="#aggiunto-9" class="toc-link h3">Aggiunto</a><a href="#corretto-17" class="toc-link h3">Corretto</a><a href="#0-6-0" class="toc-link">0.6.0 — 2026-08-30</a><a href="#aggiunto-10" class="toc-link h3">Aggiunto</a><a href="#corretto-18" class="toc-link h3">Corretto</a><a href="#modificato-10" class="toc-link h3">Modificato</a><a href="#0-5-1" class="toc-link">0.5.1 — 2026-08-29</a><a href="#corretto-19" class="toc-link h3">Corretto</a><a href="#modificato-11" class="toc-link h3">Modificato</a><a href="#corretto-anche-in-051" class="toc-link h3">Corretto (anche in 0.5.1)</a><a href="#aggiunto-11" class="toc-link h3">Aggiunto</a><a href="#corretto-20" class="toc-link h3">Corretto</a><a href="#0-5-0" class="toc-link">0.5.0 — 2026-08-22</a><a href="#aggiunto-12" class="toc-link h3">Aggiunto</a><a href="#documentazione-2" class="toc-link h3">Documentazione</a><a href="#0-4-1" class="toc-link">0.4.1 — 2026-08-18</a><a href="#corretto-21" class="toc-link h3">Corretto</a><a href="#modificato-12" class="toc-link h3">Modificato</a><a href="#0-4-0" class="toc-link">0.4.0 — 2026-08-17</a><a href="#aggiunto-13" class="toc-link h3">Aggiunto</a><a href="#corretto-22" class="toc-link h3">Corretto</a><a href="#modificato-13" class="toc-link h3">Modificato</a><a href="#0-3-0" class="toc-link">0.3.0 — 2026-08-06</a><a href="#aggiunto-14" class="toc-link h3">Aggiunto</a><a href="#corretto-23" class="toc-link h3">Corretto</a><a href="#modificato-14" class="toc-link h3">Modificato</a><a href="#0-2-0" class="toc-link">0.2.0 — 2026-08-01</a><a href="#aggiunto-15" class="toc-link h3">Aggiunto</a><a href="#corretto-24" class="toc-link h3">Corretto</a><a href="#modificato-15" class="toc-link h3">Modificato</a><a href="#0-1-3" class="toc-link">0.1.3 — 2026-07-30</a><a href="#0-1-2" class="toc-link">0.1.2 — 2026-07-29</a><a href="#0-1-1" class="toc-link">0.1.1 — 2026-07-28</a><a href="#0-1-0" class="toc-link">0.1.0 — 2026-07-28</a></nav>
 </div>
 <script src="../docs.min.js?v=36"></script>
 </body>

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-19
+
+### Fixed
+- **Tail output ([#181](https://github.com/lenny-ts/caddy-analyzer/issues/181), [#182](https://github.com/lenny-ts/caddy-analyzer/pull/182))**: `tail -f json` streams one JSON object per line, and `tail -f csv` streams rows after a header. Both include access and operational events. Unsupported formats and output write failures now return an error.
+- **Log ingestion ([#178](https://github.com/lenny-ts/caddy-analyzer/pull/178))**: parse response `Content-Type` regardless of header casing. Report subprocess failures from Docker, Kubernetes and journald without dropping the final line when it has no newline.
+- **Blocklists ([#179](https://github.com/lenny-ts/caddy-analyzer/pull/179))**: keep the last successful feed after a failed download, stop matching entries at the seven-day expiry even while the process is running, and parse bare IPv4-mapped IPv6 addresses as individual IPv4 addresses.
+
+### Changed
+- **CI and release tooling ([#178](https://github.com/lenny-ts/caddy-analyzer/pull/178), [#177](https://github.com/lenny-ts/caddy-analyzer/pull/177))**: run bounded mutation testing with explicit failure reporting and update the pinned GitHub release action to 3.0.5.
+- **Go toolchain**: build official binaries and Docker images with Go 1.26.12 for standard-library security fixes. The minimum Go version for source builds remains 1.25.13.
+
 ## [0.11.0] - 2026-12-04
 
 ### Added
