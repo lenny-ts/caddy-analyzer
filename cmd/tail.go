@@ -2,9 +2,13 @@ package cmd
 
 import (
 	"context"
+	"encoding/csv"
+	"encoding/json"
 	"fmt"
+	"os"
 	"os/signal"
 	"sort"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -92,7 +96,29 @@ func init() {
 	tailCmd.Flags().BoolVar(&tailShowHost, "show-host", false, "Show the request Host header on each access log line")
 }
 
+// tailFormat resolves --format for the streaming tail view. Only formats
+// that can be emitted entry by entry are supported; anything else is an
+// error instead of being silently ignored.
+func tailFormat() (output.Format, error) {
+	switch strings.ToLower(flagFormat) {
+	case "table", "json", "csv":
+		return output.ParseFormat(flagFormat), nil
+	default:
+		return "", fmt.Errorf("unsupported --format %q for tail (supported: table, json, csv)", flagFormat)
+	}
+}
+
+var tailCSVHeader = []string{
+	"timestamp", "type", "method", "path", "host", "status", "size",
+	"duration", "remote_ip", "level", "logger", "message", "detections",
+}
+
 func runTail(cmd *cobra.Command, args []string) error {
+	format, err := tailFormat()
+	if err != nil {
+		return err
+	}
+
 	sources, err := resolveSources(args)
 	if err != nil {
 		return err
@@ -122,6 +148,18 @@ func runTail(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	var csvW *csv.Writer
+	if format == output.FormatCSV {
+		csvW = csv.NewWriter(os.Stdout)
+		if err := csvW.Write(tailCSVHeader); err != nil {
+			return err
+		}
+		csvW.Flush()
+		if err := csvW.Error(); err != nil {
+			return err
+		}
+	}
+
 	for line := range fanInFollow(ctx, sources) {
 		entry, err := parser.Parse(line)
 		if err != nil || entry == nil {
@@ -137,19 +175,103 @@ func runTail(cmd *cobra.Command, args []string) error {
 			if !analysis.MatchEntry(e, filters) {
 				continue
 			}
-			if err := printColorizedLog(e, det, tailShowHost); err != nil {
+			if err := printTailLog(e, det, tailShowHost, format, csvW); err != nil {
 				break
 			}
 		case *types.OperationalEntry:
 			if !analysis.MatchOperational(e, filters) {
 				continue
 			}
-			if err := printColorizedOperational(e); err != nil {
+			if err := printTailOperational(e, format, csvW); err != nil {
 				break
 			}
 		}
 	}
 	return nil
+}
+
+func tailDetectionLabels(e *types.LogEntry, det *analysis.Detector) []string {
+	if det == nil {
+		return nil
+	}
+	var labels []string
+	seen := make(map[analysis.DetectionType]bool)
+	for _, d := range det.DetectAll(e) {
+		if seen[d.Type] {
+			continue
+		}
+		seen[d.Type] = true
+		if label, ok := tailDetectLabels[d.Type]; ok {
+			labels = append(labels, label)
+		}
+	}
+	return labels
+}
+
+func printTailLog(e *types.LogEntry, det *analysis.Detector, showHost bool, format output.Format, csvW *csv.Writer) error {
+	if format == output.FormatTable {
+		return printColorizedLog(e, det, showHost)
+	}
+	path, ip, host := e.Path(), e.RemoteIP, e.Host
+	if flagDefang {
+		path, ip = output.Defang(path), output.Defang(ip)
+		host = strings.ReplaceAll(host, ".", "[.]")
+	}
+	labels := tailDetectionLabels(e, det)
+	if labels == nil {
+		labels = []string{}
+	}
+	if format == output.FormatJSON {
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{
+			"type":       "access",
+			"timestamp":  e.Timestamp.Format(time.RFC3339Nano),
+			"method":     e.Method,
+			"path":       path,
+			"host":       host,
+			"status":     e.Status,
+			"size":       e.Size,
+			"duration":   e.Duration,
+			"remote_ip":  ip,
+			"detections": labels,
+		})
+	}
+	if err := csvW.Write([]string{
+		e.Timestamp.Format(time.RFC3339Nano), "access", e.Method, path, host,
+		strconv.Itoa(e.Status), strconv.FormatInt(e.Size, 10),
+		strconv.FormatFloat(e.Duration, 'g', -1, 64), ip,
+		"", "", "", strings.Join(labels, ";"),
+	}); err != nil {
+		return err
+	}
+	csvW.Flush()
+	return csvW.Error()
+}
+
+func printTailOperational(e *types.OperationalEntry, format output.Format, csvW *csv.Writer) error {
+	if format == output.FormatTable {
+		return printColorizedOperational(e)
+	}
+	msg := e.Msg
+	if flagDefang {
+		msg = output.Defang(msg)
+	}
+	if format == output.FormatJSON {
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{
+			"type":      "operational",
+			"timestamp": e.Timestamp.Format(time.RFC3339Nano),
+			"level":     e.EffectiveLevel(),
+			"logger":    e.Logger,
+			"message":   msg,
+		})
+	}
+	if err := csvW.Write([]string{
+		e.Timestamp.Format(time.RFC3339Nano), "operational", "", "", "", "", "",
+		"", "", e.EffectiveLevel(), e.Logger, msg, "",
+	}); err != nil {
+		return err
+	}
+	csvW.Flush()
+	return csvW.Error()
 }
 
 func printColorizedLog(e *types.LogEntry, det *analysis.Detector, showHost bool) error {
