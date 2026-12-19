@@ -489,8 +489,9 @@ func execLines(ctx context.Context, cmd *exec.Cmd, out chan string, name string,
 		return nil, fmt.Errorf("start command: %w", err)
 	}
 
+	waitErr := make(chan error, 1)
 	go func() {
-		_ = cmd.Wait()
+		waitErr <- cmd.Wait()
 		_ = pw.Close()
 	}()
 
@@ -500,6 +501,11 @@ func execLines(ctx context.Context, cmd *exec.Cmd, out chan string, name string,
 		err := forEachLine(pr, MaxLineSize, func(line string) error {
 			return sendLine(ctx, out, line)
 		}, func(n int64) { skips.skip(name, n) })
+		// Read through EOF first so a final line without a newline is delivered
+		// even when the command exits unsuccessfully.
+		if err == nil {
+			err = <-waitErr
+		}
 		if err != nil && ctx.Err() != nil {
 			_ = cmd.Process.Kill()
 			return
