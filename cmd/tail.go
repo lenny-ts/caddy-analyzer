@@ -85,7 +85,8 @@ var (
 
 var tailCmd = &cobra.Command{
 	Use:          "tail [source...]",
-	Short:        "Stream and colorize Caddy access logs in real time",
+	Short:        "Stream Caddy logs as a colorized table, JSON Lines, or CSV",
+	Long:         "Stream Caddy access and operational logs in real time. Use --format (or -f) with table (the default), json (one object per line), or csv.",
 	RunE:         runTail,
 	SilenceUsage: true,
 }
@@ -93,7 +94,7 @@ var tailCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(tailCmd)
 	tailCmd.Flags().BoolVarP(&tailDetect, "detect", "d", false, "Highlight suspicious entries inline (SQLi, XSS, scanners, etc.)")
-	tailCmd.Flags().BoolVar(&tailShowHost, "show-host", false, "Show the request Host header on each access log line")
+	tailCmd.Flags().BoolVar(&tailShowHost, "show-host", false, "Show the request Host header in table output (always included in JSON and CSV)")
 }
 
 // tailFormat resolves --format for the streaming tail view. Only formats
@@ -148,15 +149,15 @@ func runTail(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	var jsonW *json.Encoder
 	var csvW *csv.Writer
-	if format == output.FormatCSV {
+	switch format {
+	case output.FormatJSON:
+		jsonW = json.NewEncoder(os.Stdout)
+	case output.FormatCSV:
 		csvW = csv.NewWriter(os.Stdout)
-		if err := csvW.Write(tailCSVHeader); err != nil {
-			return err
-		}
-		csvW.Flush()
-		if err := csvW.Error(); err != nil {
-			return err
+		if err := writeTailCSVRow(csvW, tailCSVHeader); err != nil {
+			return fmt.Errorf("write tail output: %w", err)
 		}
 	}
 
@@ -175,28 +176,24 @@ func runTail(cmd *cobra.Command, args []string) error {
 			if !analysis.MatchEntry(e, filters) {
 				continue
 			}
-			if err := printTailLog(e, det, tailShowHost, format, csvW); err != nil {
-				break
+			if err := printTailLog(e, det, tailShowHost, jsonW, csvW); err != nil {
+				return fmt.Errorf("write tail output: %w", err)
 			}
 		case *types.OperationalEntry:
 			if !analysis.MatchOperational(e, filters) {
 				continue
 			}
-			if err := printTailOperational(e, format, csvW); err != nil {
-				break
+			if err := printTailOperational(e, jsonW, csvW); err != nil {
+				return fmt.Errorf("write tail output: %w", err)
 			}
 		}
 	}
 	return nil
 }
 
-func tailDetectionLabels(e *types.LogEntry, det *analysis.Detector) []string {
-	if det == nil {
-		return nil
-	}
-	var labels []string
+func tailDetectionSummary(detections []analysis.Detection) (labels []string, maxConfidence int) {
 	seen := make(map[analysis.DetectionType]bool)
-	for _, d := range det.DetectAll(e) {
+	for _, d := range detections {
 		if seen[d.Type] {
 			continue
 		}
@@ -204,12 +201,13 @@ func tailDetectionLabels(e *types.LogEntry, det *analysis.Detector) []string {
 		if label, ok := tailDetectLabels[d.Type]; ok {
 			labels = append(labels, label)
 		}
+		maxConfidence = max(maxConfidence, d.Confidence)
 	}
-	return labels
+	return labels, maxConfidence
 }
 
-func printTailLog(e *types.LogEntry, det *analysis.Detector, showHost bool, format output.Format, csvW *csv.Writer) error {
-	if format == output.FormatTable {
+func printTailLog(e *types.LogEntry, det *analysis.Detector, showHost bool, jsonW *json.Encoder, csvW *csv.Writer) error {
+	if jsonW == nil && csvW == nil {
 		return printColorizedLog(e, det, showHost)
 	}
 	path, ip, host := e.Path(), e.RemoteIP, e.Host
@@ -217,12 +215,15 @@ func printTailLog(e *types.LogEntry, det *analysis.Detector, showHost bool, form
 		path, ip = output.Defang(path), output.Defang(ip)
 		host = strings.ReplaceAll(host, ".", "[.]")
 	}
-	labels := tailDetectionLabels(e, det)
+	var labels []string
+	if det != nil {
+		labels, _ = tailDetectionSummary(det.DetectAll(e))
+	}
 	if labels == nil {
 		labels = []string{}
 	}
-	if format == output.FormatJSON {
-		return json.NewEncoder(os.Stdout).Encode(map[string]any{
+	if jsonW != nil {
+		return jsonW.Encode(map[string]any{
 			"type":       "access",
 			"timestamp":  e.Timestamp.Format(time.RFC3339Nano),
 			"method":     e.Method,
@@ -235,28 +236,24 @@ func printTailLog(e *types.LogEntry, det *analysis.Detector, showHost bool, form
 			"detections": labels,
 		})
 	}
-	if err := csvW.Write([]string{
+	return writeTailCSVRow(csvW, []string{
 		e.Timestamp.Format(time.RFC3339Nano), "access", e.Method, path, host,
 		strconv.Itoa(e.Status), strconv.FormatInt(e.Size, 10),
 		strconv.FormatFloat(e.Duration, 'g', -1, 64), ip,
 		"", "", "", strings.Join(labels, ";"),
-	}); err != nil {
-		return err
-	}
-	csvW.Flush()
-	return csvW.Error()
+	})
 }
 
-func printTailOperational(e *types.OperationalEntry, format output.Format, csvW *csv.Writer) error {
-	if format == output.FormatTable {
+func printTailOperational(e *types.OperationalEntry, jsonW *json.Encoder, csvW *csv.Writer) error {
+	if jsonW == nil && csvW == nil {
 		return printColorizedOperational(e)
 	}
 	msg := e.Msg
 	if flagDefang {
 		msg = output.Defang(msg)
 	}
-	if format == output.FormatJSON {
-		return json.NewEncoder(os.Stdout).Encode(map[string]any{
+	if jsonW != nil {
+		return jsonW.Encode(map[string]any{
 			"type":      "operational",
 			"timestamp": e.Timestamp.Format(time.RFC3339Nano),
 			"level":     e.EffectiveLevel(),
@@ -264,10 +261,14 @@ func printTailOperational(e *types.OperationalEntry, format output.Format, csvW 
 			"message":   msg,
 		})
 	}
-	if err := csvW.Write([]string{
+	return writeTailCSVRow(csvW, []string{
 		e.Timestamp.Format(time.RFC3339Nano), "operational", "", "", "", "", "",
 		"", "", e.EffectiveLevel(), e.Logger, msg, "",
-	}); err != nil {
+	})
+}
+
+func writeTailCSVRow(csvW *csv.Writer, fields []string) error {
+	if err := csvW.Write(fields); err != nil {
 		return err
 	}
 	csvW.Flush()
@@ -318,21 +319,7 @@ func printColorizedLog(e *types.LogEntry, det *analysis.Detector, showHost bool)
 	ipStyled := styleTailIP.Render(ipStr)
 	threatSuffix := ""
 	if len(dets) > 0 {
-		var labels []string
-		maxConf := 0
-		seen := make(map[analysis.DetectionType]bool)
-		for _, d := range dets {
-			if seen[d.Type] {
-				continue
-			}
-			seen[d.Type] = true
-			if label, ok := tailDetectLabels[d.Type]; ok {
-				labels = append(labels, label)
-			}
-			if d.Confidence > maxConf {
-				maxConf = d.Confidence
-			}
-		}
+		labels, maxConf := tailDetectionSummary(dets)
 
 		var ipStyle, threatStyle lipgloss.Style
 		switch {

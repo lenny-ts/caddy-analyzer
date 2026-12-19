@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,7 +77,7 @@ func TestTailFormat(t *testing.T) {
 		args []string
 		want []string
 	}{
-		{"csv", []string{"--format", "csv", "tail", "-"}, []string{
+		{"csv", []string{"-f", "csv", "tail", "-"}, []string{
 			"timestamp,type,method,path,host,status,size,duration,remote_ip,level,logger,message,detections",
 			",access,GET,/first,example.test,200,123,0.5,192.0.2.1,,,,",
 			",operational,,,,,,,,warn,tls,operational event,",
@@ -106,6 +107,25 @@ func TestTailFormat(t *testing.T) {
 		err := executeReportCommand(t, "--format", "html", "tail", "-")
 		if err == nil || !strings.Contains(err.Error(), "unsupported --format") {
 			t.Fatalf("err = %v, want unsupported --format error", err)
+		}
+	})
+
+	t.Run("write error fails the command", func(t *testing.T) {
+		useCommandStdin(t, log)
+		closed, err := os.CreateTemp(t.TempDir(), "stdout")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := closed.Close(); err != nil {
+			t.Fatal(err)
+		}
+		stdout := os.Stdout
+		os.Stdout = closed
+		t.Cleanup(func() { os.Stdout = stdout })
+
+		err = executeReportCommand(t, "tail", "-", "--format", "json")
+		if !errors.Is(err, os.ErrClosed) {
+			t.Fatalf("err = %v, want closed stdout error", err)
 		}
 	})
 }
