@@ -3,6 +3,19 @@
 <p>Tutte le modifiche rilevanti a <code>caddy-analyzer</code> saranno documentate in questo file.</p>
 <p>Il formato si basa su <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a> e questo progetto aderisce al <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 
+<h2 id="0-11-1">0.11.1 — 2026-12-19</h2>
+<h3>Corretto</h3>
+<ul>
+<li><strong>Output di tail (#181, #182)</strong>: <code>tail -f json</code> produce un oggetto JSON per riga; <code>tail -f csv</code> produce un'intestazione seguita dalle righe in streaming. Entrambi includono richieste HTTP ed eventi operativi. I formati non supportati e gli errori di scrittura vengono segnalati.</li>
+<li><strong>Lettura dei log (#178)</strong>: riconosce l'header di risposta <code>Content-Type</code> indipendentemente da maiuscole e minuscole e segnala gli errori dei processi Docker, Kubernetes e journald senza perdere l'ultima riga priva di terminatore.</li>
+<li><strong>Blocklist (#179)</strong>: un download fallito conserva l'ultimo feed valido fino alla scadenza di sette giorni anche a processo avviato. Gli indirizzi IPv4 mappati in IPv6 senza prefisso vengono interpretati come singoli indirizzi IPv4.</li>
+</ul>
+<h3>Modificato</h3>
+<ul>
+<li>I test di mutazione hanno limiti di esecuzione e segnalano i fallimenti. L'azione GitHub per le release passa alla 3.0.5.</li>
+<li>I binari ufficiali e le immagini Docker vengono compilati con Go 1.26.12 per includere le correzioni di sicurezza della libreria standard. Per compilare dai sorgenti resta necessario almeno Go 1.25.13.</li>
+</ul>
+
 <h2 id="0-11-0">0.11.0 — 2026-12-04</h2>
 <h3>Aggiunto</h3>
 <ul>
