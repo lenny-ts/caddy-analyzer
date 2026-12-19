@@ -43,6 +43,19 @@ go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
 CI enforces a **60%** total coverage threshold.
 
+### Mutation testing
+
+Mutation testing changes the code in small ways (a `<` becomes `<=`, a condition is negated, a statement is removed) and checks that a test fails each time. A change no test notices is a surviving mutant, which points at a possible gap in the tests. It is not a bug report by itself. The tool is [gomu](https://github.com/sivchari/gomu), and `tools/mutation.sh` runs it.
+
+```bash
+make mutation-pr                         # files changed since origin/develop
+make mutation-pr BASE=<sha>              # files changed since a given commit
+make mutation MUTATION_TARGET=pkg/parser # one package or one file, every mutant
+make mutation                            # every package, one file at a time (hours)
+```
+
+The runner uses Bash, Git, Go, `jq`, `flock`, and GNU `timeout`; CI runs on Linux. Each run writes JSON and logs to a new `mutation-reports/results.*` directory and replaces `mutation-reports/summary.tsv`. In CI, pull requests run changed non-test Go files within a shared time budget. `.github/workflows/mutation.yml` runs weekly and on demand, with one job per file and an aggregate summary that identifies missing reports. Neither run fails a build based on the score. [docs/mutation-testing.md](docs/mutation-testing.md) has the baseline and how to interpret failures and skips.
+
 ## Pull Request Guidelines
 
 - Ensure all existing tests pass (`go test -race ./...`).
