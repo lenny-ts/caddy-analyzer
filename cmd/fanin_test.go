@@ -132,7 +132,7 @@ func TestFanInFollowErrorPolicyStopsAndCleansUp(t *testing.T) {
 			t.Errorf("unexpected reader name %q", name)
 		}
 		return err
-	})
+	}, nil)
 	if err == nil {
 		t.Fatal("expected source error")
 	}

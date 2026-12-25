@@ -64,7 +64,7 @@ func runWhitelist(cmd *cobra.Command, args []string) error {
 			return fmt.Errorf("open whitelist lock: %w", err)
 		}
 		defer func() { _ = lock.Close() }()
-		if err := lockWhitelistFile(lock); err != nil {
+		if err := lockFileExclusive(lock); err != nil {
 			return fmt.Errorf("lock whitelist: %w", err)
 		}
 	}

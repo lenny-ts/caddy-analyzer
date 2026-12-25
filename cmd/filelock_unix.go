@@ -7,6 +7,6 @@ import (
 	"syscall"
 )
 
-func lockWhitelistFile(f *os.File) error {
+func lockFileExclusive(f *os.File) error {
 	return syscall.Flock(int(f.Fd()), syscall.LOCK_EX)
 }

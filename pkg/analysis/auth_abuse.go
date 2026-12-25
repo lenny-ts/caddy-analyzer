@@ -155,6 +155,22 @@ func (d *AuthAbuseDetector) NewSession() *AuthAbuseDetector {
 	return &copy
 }
 
+// NewSuppressionAudit returns an independent session for observing detections
+// that would have occurred without matching authentication exceptions.
+func (d *AuthAbuseDetector) NewSuppressionAudit(rules *Suppressions) *AuthAbuseDetector {
+	if d == nil || rules == nil {
+		return nil
+	}
+	for _, rule := range rules.rules {
+		if rule.Rule == "" && slices.Contains(authCategories[:], DetectionType(rule.Category)) {
+			audit := d.NewSession()
+			audit.SetSuppressions(nil)
+			return audit
+		}
+	}
+	return nil
+}
+
 // EvictedEvidence reports how many failures were lost to a full evidence
 // budget across all scenarios since the session started. A non-zero value
 // means counts are a lower bound for the oldest evidence in the window.

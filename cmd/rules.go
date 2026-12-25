@@ -15,8 +15,9 @@ import (
 )
 
 func init() {
-	rules := &cobra.Command{Use: "rules", Short: "Inspect detection rule matches"}
+	rules := &cobra.Command{Use: "rules", Short: "Inspect detection rules and manage signed packs"}
 	rules.AddCommand(newRulesTestCmd())
+	rules.AddCommand(newRulePackCommands()...)
 	rootCmd.AddCommand(rules)
 }
 

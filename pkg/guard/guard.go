@@ -213,6 +213,7 @@ type Config struct {
 	IPValidator         func(string) error
 	OnAudit             func(action, ip, reason, duration string)
 	OnError             func(error)
+	Metrics             *Metrics
 	StatePath           string
 	NeverBlock          []string
 	// NeverBlockFile is a file of IPs/CIDRs that are never blocked. It is
@@ -284,6 +285,7 @@ type Guard struct {
 	blocked        map[string]bool
 	blockedSubnets []*net.IPNet
 	detector       *analysis.Detector
+	authAudit      *analysis.AuthAbuseDetector
 	engine         *analysis.Engine
 	blocker        Blocker
 	cfg            Config
@@ -546,7 +548,6 @@ func New(cfg Config) *Guard {
 	g := &Guard{
 		blocked:        make(map[string]bool),
 		blockedSubnets: make([]*net.IPNet, 0),
-		detector:       analysis.NewDetectorWithPatterns(cfg.CustomPatterns),
 		engine:         analysis.New(types.Filters{}),
 		blocker:        blocker,
 		cfg:            cfg,
@@ -562,10 +563,10 @@ func New(cfg Config) *Guard {
 		countryBlock:   countryBlock,
 		geoip:          cfg.GeoIP,
 	}
-	if cfg.UARotationThreshold > 0 {
-		g.detector.SetUARotationThreshold(cfg.UARotationThreshold)
+	g.detector = g.newDetector()
+	if cfg.Metrics != nil {
+		g.authAudit = cfg.AuthAbuse.NewSuppressionAudit(cfg.Suppressions)
 	}
-	g.detector.SetSuppressions(cfg.Suppressions, nil)
 	g.baseAllowlist = g.allowlist
 	if cfg.NeverBlockFile != "" {
 		if err := g.reloadAllowlist(); err != nil && !errors.Is(err, os.ErrNotExist) && cfg.OnError != nil {
@@ -584,16 +585,34 @@ func New(cfg Config) *Guard {
 			EnsureChain() error
 			Validate() error
 		}); ok {
-			if err := cb.EnsureChain(); err != nil && cfg.OnError != nil {
-				cfg.OnError(fmt.Errorf("firewall setup: %w", err))
+			setupErr := cb.EnsureChain()
+			if setupErr != nil && cfg.OnError != nil {
+				cfg.OnError(fmt.Errorf("firewall setup: %w", setupErr))
 			}
-			if err := cb.Validate(); err != nil && cfg.OnError != nil {
-				cfg.OnError(fmt.Errorf("firewall validation: %w", err))
+			validateErr := cb.Validate()
+			if validateErr != nil && cfg.OnError != nil {
+				cfg.OnError(fmt.Errorf("firewall validation: %w", validateErr))
+			}
+			if cfg.Metrics != nil {
+				cfg.Metrics.firewallFailed.Store(setupErr != nil || validateErr != nil)
 			}
 		}
 	}
 	g.loadState()
 	return g
+}
+
+func (g *Guard) newDetector() *analysis.Detector {
+	d := analysis.NewDetectorWithPatterns(g.cfg.CustomPatterns)
+	if g.cfg.UARotationThreshold > 0 {
+		d.SetUARotationThreshold(g.cfg.UARotationThreshold)
+	}
+	if g.cfg.Metrics != nil {
+		g.cfg.Metrics.configureDetector(d, g.cfg.Suppressions)
+	} else {
+		d.SetSuppressions(g.cfg.Suppressions, nil)
+	}
+	return d
 }
 
 func parseCIDRList(list []string) []*net.IPNet {
@@ -685,6 +704,17 @@ func (g *Guard) loadState() {
 		return
 	}
 	entries, err := g.state.load()
+	if g.cfg.Metrics != nil {
+		g.cfg.Metrics.stateFailed.Store(err != nil)
+		if err == nil && !g.cfg.DryRun {
+			if writeErr := g.state.checkWritable(); writeErr != nil {
+				g.cfg.Metrics.stateFailed.Store(true)
+				if g.cfg.OnError != nil {
+					g.cfg.OnError(fmt.Errorf("state readiness: %w", writeErr))
+				}
+			}
+		}
+	}
 	if err != nil && g.cfg.OnError != nil {
 		g.cfg.OnError(fmt.Errorf("load state %s: %w", g.state.path, err))
 	}
@@ -786,7 +816,11 @@ func (g *Guard) saveState() {
 	g.lastSave = time.Now()
 	g.mu.Unlock()
 	genBefore := g.saveGen.Load()
-	if err := g.state.saveEntries(entries); err != nil {
+	err := g.state.saveEntries(entries)
+	if g.cfg.Metrics != nil && g.cfg.StatePath != "" {
+		g.cfg.Metrics.stateFailed.Store(err != nil)
+	}
+	if err != nil {
 		g.dirty.Store(true)
 		if g.cfg.OnError != nil {
 			g.cfg.OnError(fmt.Errorf("save state: %w", err))
@@ -928,6 +962,9 @@ func (g *Guard) Evaluate(line string) {
 		// so they cannot feed the sliding window, detector, or engine.
 		return
 	}
+	if g.cfg.Metrics != nil {
+		g.cfg.Metrics.requests.Add(1)
+	}
 	if g.cfg.TrustForwarded {
 		if ip := le.EffectiveClientIP(true); ip != "" {
 			le.RemoteIP = ip
@@ -952,7 +989,15 @@ func (g *Guard) Evaluate(line string) {
 	// Do not let stale or forged log timestamps extend automatic blocking.
 	authEntry := *le
 	authEntry.Timestamp = time.Now()
+	for _, det := range g.authAudit.Observe(&authEntry) {
+		if _, suppressed := g.cfg.Suppressions.Match(&authEntry, det.Type, ""); suppressed {
+			g.cfg.Metrics.add(g.cfg.Metrics.suppressed, string(det.Type))
+		}
+	}
 	for _, det := range g.cfg.AuthAbuse.Observe(&authEntry) {
+		if m := g.cfg.Metrics; m != nil {
+			m.add(m.detections, string(det.Type))
+		}
 		if g.cfg.OnAudit != nil {
 			g.cfg.OnAudit(string(det.Type), det.IP, det.Desc, "")
 		}
@@ -965,17 +1010,19 @@ func (g *Guard) Evaluate(line string) {
 		}
 	}
 	g.sliding.add(le.RemoteIP, time.Now(), authFail, le.Status == 404, path)
-	if g.cfg.DetectionConfidence > 0 {
-		for _, det := range g.detector.DetectAll(le) {
-			if det.Confidence >= g.cfg.DetectionConfidence {
-				g.mu.Lock()
-				g.detectCounts[le.RemoteIP]++
-				g.mu.Unlock()
-				break
-			}
+	detections := g.detector.DetectAll(le)
+	if m := g.cfg.Metrics; m != nil {
+		for _, det := range detections {
+			m.add(m.detections, string(det.Type))
 		}
-	} else {
-		g.detector.Detect(le)
+	}
+	for _, det := range detections {
+		if g.cfg.DetectionConfidence > 0 && det.Confidence >= g.cfg.DetectionConfidence {
+			g.mu.Lock()
+			g.detectCounts[le.RemoteIP]++
+			g.mu.Unlock()
+			break
+		}
 	}
 	g.engine.Process(le)
 }
@@ -997,6 +1044,7 @@ func (g *Guard) checkImmediateBlock(ip string) bool {
 			if !g.block(ctx, *c, time.Now()) {
 				return false
 			}
+			g.recordBlockMetric("blocklist")
 			g.blocklistHits.Add(1)
 			g.pendingBlock = c
 			return true
@@ -1011,6 +1059,7 @@ func (g *Guard) checkImmediateBlock(ip string) bool {
 			if !g.block(ctx, *c, time.Now()) {
 				return false
 			}
+			g.recordBlockMetric("country")
 			g.blocklistHits.Add(1)
 			g.pendingBlock = c
 			return true
@@ -1025,12 +1074,17 @@ type Candidate struct {
 	Why   string
 }
 
+type blockCandidate struct {
+	Candidate
+	reason string
+}
+
 // evaluate checks every configured threshold against the current sliding
 // window and pattern-detection counters. It does not reset per-window state.
 func (g *Guard) evaluate(ctx context.Context, now time.Time) []Candidate {
 	g.sliding.expire(now)
 
-	var candidates []Candidate
+	var candidates []blockCandidate
 	seen := make(map[string]bool)
 
 	for _, ip := range g.sliding.ips() {
@@ -1038,17 +1092,20 @@ func (g *Guard) evaluate(ctx context.Context, now time.Time) []Candidate {
 			continue
 		}
 		total, authFail, notFound := g.sliding.sum(ip, now)
-		why := ""
+		why, reason := "", ""
 		switch {
 		case g.cfg.AuthLimit > 0 && authFail >= int64(g.cfg.AuthLimit):
 			why = fmt.Sprintf("%d auth failures", authFail)
+			reason = "auth_limit"
 		case g.cfg.NotFoundLimit > 0 && notFound >= int64(g.cfg.NotFoundLimit):
 			why = fmt.Sprintf("%d not found", notFound)
+			reason = "not_found_limit"
 		case g.cfg.Limit > 0 && total >= int64(g.cfg.Limit):
 			why = fmt.Sprintf("%d requests", total)
+			reason = "request_limit"
 		}
 		if why != "" {
-			candidates = append(candidates, Candidate{ip, total, why})
+			candidates = append(candidates, blockCandidate{Candidate{IP: ip, Count: total, Why: why}, reason})
 			seen[ip] = true
 		}
 	}
@@ -1059,7 +1116,8 @@ func (g *Guard) evaluate(ctx context.Context, now time.Time) []Candidate {
 			continue
 		}
 		seen[ip] = true
-		candidates = append(candidates, Candidate{ip, int64(count), fmt.Sprintf("%d malicious request(s)", count)})
+		candidate := Candidate{IP: ip, Count: int64(count), Why: fmt.Sprintf("%d malicious request(s)", count)}
+		candidates = append(candidates, blockCandidate{candidate, "detection"})
 	}
 	g.mu.Unlock()
 
@@ -1067,7 +1125,7 @@ func (g *Guard) evaluate(ctx context.Context, now time.Time) []Candidate {
 		for _, det := range g.cfg.AuthAbuse.Current(now) {
 			if !seen[det.IP] && !g.IsBlocked(det.IP) {
 				seen[det.IP] = true
-				candidates = append(candidates, Candidate{det.IP, 1, det.Desc})
+				candidates = append(candidates, blockCandidate{Candidate{IP: det.IP, Count: 1, Why: det.Desc}, "auth_abuse"})
 			}
 		}
 	}
@@ -1079,7 +1137,8 @@ func (g *Guard) evaluate(ctx context.Context, now time.Time) []Candidate {
 			}
 			total := g.sliding.subnetSum(subnet, now)
 			if total >= int64(g.cfg.SubnetLimit) {
-				candidates = append(candidates, Candidate{subnet, total, fmt.Sprintf("%d requests from %s (distributed scan)", total, subnet)})
+				candidate := Candidate{IP: subnet, Count: total, Why: fmt.Sprintf("%d requests from %s (distributed scan)", total, subnet)}
+				candidates = append(candidates, blockCandidate{candidate, "subnet_limit"})
 			}
 		}
 	}
@@ -1098,8 +1157,9 @@ func (g *Guard) evaluate(ctx context.Context, now time.Time) []Candidate {
 				continue
 			}
 		}
-		if g.block(ctx, c, now) {
-			blocked = append(blocked, c)
+		if g.block(ctx, c.Candidate, now) {
+			g.recordBlockMetric(c.reason)
+			blocked = append(blocked, c.Candidate)
 		}
 	}
 
@@ -1121,11 +1181,7 @@ func (g *Guard) resetWindow(now time.Time, elapsed time.Duration) {
 	}
 
 	g.mu.Lock()
-	g.detector = analysis.NewDetectorWithPatterns(g.cfg.CustomPatterns)
-	g.detector.SetSuppressions(g.cfg.Suppressions, nil)
-	if g.cfg.UARotationThreshold > 0 {
-		g.detector.SetUARotationThreshold(g.cfg.UARotationThreshold)
-	}
+	g.detector = g.newDetector()
 	g.engine = analysis.New(types.Filters{})
 	g.engine.Stats().StartTime = now
 	g.detectCounts = make(map[string]int)
@@ -1208,6 +1264,12 @@ func (g *Guard) block(ctx context.Context, c Candidate, now time.Time) bool {
 	if !g.cfg.DryRun {
 		if err := g.blocker.Block(c.IP); err != nil {
 			g.removeBlocked(c.IP)
+			if m := g.cfg.Metrics; m != nil {
+				m.firewallFailed.Store(true)
+			}
+			if g.cfg.OnError != nil {
+				g.cfg.OnError(fmt.Errorf("block %s: %w", c.IP, err))
+			}
 			return false
 		}
 	}
@@ -1221,6 +1283,7 @@ func (g *Guard) block(ctx context.Context, c Candidate, now time.Time) bool {
 	// regardless of escalation. Failed blocks keep their evidence for retry.
 	g.forgetOffense(c.IP)
 	g.cfg.AuthAbuse.ForgetIP(c.IP)
+	g.authAudit.ForgetIP(c.IP)
 	// Track subnet blocks so IsBlocked short-circuits individual hosts in a
 	// blocked /24 without re-evaluating them on every request.
 	if _, ipnet, err := net.ParseCIDR(c.IP); err == nil {
@@ -1362,6 +1425,9 @@ func (g *Guard) Run(ctx context.Context, linesCh <-chan string, logf func(string
 			defer wg.Done()
 			g.runBlocklistRefresh(ctx, logf)
 		}()
+	}
+	if backend, ok := g.blocker.(interface{ Validate() error }); ok && g.cfg.Metrics != nil && !g.cfg.DryRun {
+		go g.monitorFirewall(ctx, backend.Validate)
 	}
 
 	ticker := time.NewTicker(g.evalInterval())

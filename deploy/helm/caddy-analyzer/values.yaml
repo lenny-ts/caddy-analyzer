@@ -43,9 +43,22 @@ args:
 
 resources: {}
 
+# Enable only with a Guard image that supports --metrics-listen and args
+# starting with guard. Kubernetes probes the pod IP, so this binds explicitly
+# to all pod interfaces. The chart does not create a Service.
+metrics:
+  enabled: false
+  port: 9090
+
 livenessProbe:
   enabled: true
   initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+
+readinessProbe:
+  enabled: true
   periodSeconds: 10
   timeoutSeconds: 2
   failureThreshold: 3

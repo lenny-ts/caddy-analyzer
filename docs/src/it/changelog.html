@@ -4,6 +4,11 @@
 <p>Il formato si basa su <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a> e questo progetto aderisce al <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 
 <h2 id="unreleased">Non ancora rilasciato</h2>
+<h3 id="unreleased-added">Aggiunto</h3>
+<ul>
+<li><strong>Metriche di Guard (#111)</strong>: abilita metriche Prometheus e probe di salute e disponibilità con <code>guard --metrics-listen</code>.</li>
+<li><strong>Pacchetti di regole firmati (#112)</strong>: installa e aggiorna firme versionate da file o URL HTTPS usando una chiave pubblica Ed25519 fissata all'installazione.</li>
+</ul>
 <h3 id="unreleased-changed">Modificato</h3>
 <ul>
 <li><strong>Toolchain Go</strong>: Go 1.27.5 è il requisito minimo per compilare dai sorgenti ed è usato in CI, nei binari ufficiali e nelle immagini Docker.</li>

@@ -63,6 +63,7 @@ type Detection struct {
 
 // DetectionPattern is the JSON representation of a custom signature.
 type DetectionPattern struct {
+	ID          string `json:"-"`
 	Type        string `json:"type"`
 	Pattern     string `json:"pattern"`
 	Description string `json:"description"`
@@ -104,8 +105,16 @@ func LoadCustomPatterns(path string) ([]DetectionPattern, error) {
 	} else if err != io.EOF {
 		return nil, fmt.Errorf("custom patterns %q has invalid trailing JSON: %w", path, err)
 	}
+	if err := ValidatePatterns(patterns); err != nil {
+		return nil, fmt.Errorf("custom patterns %q: %w", path, err)
+	}
+	return patterns, nil
+}
+
+// ValidatePatterns validates and normalizes custom and pack signatures.
+func ValidatePatterns(patterns []DetectionPattern) error {
 	if len(patterns) > maxCustomPatterns {
-		return nil, fmt.Errorf("custom patterns %q contains more than %d patterns", path, maxCustomPatterns)
+		return fmt.Errorf("contains more than %d patterns", maxCustomPatterns)
 	}
 	for i := range patterns {
 		p := &patterns[i]
@@ -114,24 +123,24 @@ func LoadCustomPatterns(path string) ([]DetectionPattern, error) {
 		p.Description = strings.TrimSpace(p.Description)
 		p.Source = strings.ToLower(strings.TrimSpace(p.Source))
 		if p.Type == "" || p.Pattern == "" || p.Description == "" {
-			return nil, fmt.Errorf("custom pattern %d: type, pattern, and description are required", i+1)
+			return fmt.Errorf("custom pattern %d: type, pattern, and description are required", i+1)
 		}
 		if !regexp.MustCompile(`^[A-Za-z0-9_.-]+$`).MatchString(p.Type) {
-			return nil, fmt.Errorf("custom pattern %d: invalid type %q", i+1, p.Type)
+			return fmt.Errorf("custom pattern %d: invalid type %q", i+1, p.Type)
 		}
 		if p.Confidence < 1 || p.Confidence > 10 {
-			return nil, fmt.Errorf("custom pattern %d: confidence must be between 1 and 10", i+1)
+			return fmt.Errorf("custom pattern %d: confidence must be between 1 and 10", i+1)
 		}
 		switch p.Source {
 		case "uri", "header", "user_agent", "all":
 		default:
-			return nil, fmt.Errorf("custom pattern %d: source must be uri, header, user_agent, or all", i+1)
+			return fmt.Errorf("custom pattern %d: source must be uri, header, user_agent, or all", i+1)
 		}
 		if _, err := regexp.Compile(p.Pattern); err != nil {
-			return nil, fmt.Errorf("custom pattern %d: invalid regex: %w", i+1, err)
+			return fmt.Errorf("custom pattern %d: invalid regex: %w", i+1, err)
 		}
 	}
-	return patterns, nil
+	return nil
 }
 
 // detectionTechniques maps each DetectionType to its MITRE ATT&CK technique
@@ -248,6 +257,7 @@ func getCompiledPatterns() []compiledPattern {
 
 type Detector struct {
 	explain             func(Explanation)
+	onRuleMatch         func(string)
 	suppressions        *Suppressions
 	onSuppressed        func(*types.LogEntry, Detection, string, SuppressionRule)
 	authAbuse           *AuthAbuseDetector
@@ -288,7 +298,10 @@ func NewDetectorWithPatterns(custom []DetectionPattern, auth ...*AuthAbuseDetect
 			techniques: splitTechniques(p.MITRE),
 			literals:   extractPureLiterals(p.Pattern),
 		}
-		signature.ruleID = signature.stableRuleID()
+		signature.ruleID = p.ID
+		if signature.ruleID == "" {
+			signature.ruleID = signature.stableRuleID()
+		}
 		compiled = append(compiled, signature)
 	}
 	return &Detector{
@@ -941,15 +954,8 @@ func (d *Detector) SetSuppressions(rules *Suppressions, observe func(*types.LogE
 	d.suppressions, d.onSuppressed = rules, observe
 	d.authAbuse.SetSuppressions(rules)
 	d.authAudit = nil
-	if observe != nil && rules != nil && d.authAbuse != nil {
-		for _, rule := range rules.rules {
-			if rule.Rule == "" && slices.Contains(authCategories[:], DetectionType(rule.Category)) {
-				// Audit uses separate evidence so it cannot make a request actionable.
-				d.authAudit = d.authAbuse.NewSession()
-				d.authAudit.SetSuppressions(nil)
-				break
-			}
-		}
+	if observe != nil {
+		d.authAudit = d.authAbuse.NewSuppressionAudit(rules)
 	}
 }
 
@@ -959,6 +965,12 @@ func (d *Detector) suppress(entry *types.LogEntry, det Detection, id string) boo
 		d.onSuppressed(entry, det, id, r)
 	}
 	return ok
+}
+
+// SetRuleMatchObserver reports stable IDs of unsuppressed signature matches
+// before category deduplication. No request data is passed to the observer.
+func (d *Detector) SetRuleMatchObserver(observe func(string)) {
+	d.onRuleMatch = observe
 }
 func (d *Detector) Detect(entry *types.LogEntry) *Detection {
 	dets := d.DetectAll(entry)
@@ -1170,7 +1182,7 @@ func (d *Detector) DetectAll(entry *types.LogEntry) []Detection {
 	}
 	appendDetection = func(p compiledPattern, text, source string, start, end int) {
 		idx, exists := index[p.dtype]
-		if d.onSuppressed == nil && exists && p.confidence <= dets[idx].Confidence {
+		if d.onSuppressed == nil && d.onRuleMatch == nil && exists && p.confidence <= dets[idx].Confidence {
 			return
 		}
 		techniques := p.techniques
@@ -1190,6 +1202,9 @@ func (d *Detector) DetectAll(entry *types.LogEntry) []Detection {
 		// signature cannot hide another matching rule in the same category.
 		if d.suppressions != nil && d.suppress(entry, det, p.ruleID) {
 			return
+		}
+		if d.onRuleMatch != nil {
+			d.onRuleMatch(p.ruleID)
 		}
 		if exists && p.confidence <= dets[idx].Confidence {
 			return

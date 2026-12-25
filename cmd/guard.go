@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -17,9 +18,11 @@ import (
 	"github.com/lenny-ts/caddy-analyzer/pkg/enrich"
 	"github.com/lenny-ts/caddy-analyzer/pkg/guard"
 	"github.com/lenny-ts/caddy-analyzer/pkg/guard/firewall"
+	"github.com/lenny-ts/caddy-analyzer/pkg/reader"
 )
 
 var (
+	guardMetricsListen     string
 	guardLimit             int
 	guardWindow            string
 	guardEvalInterval      string
@@ -55,6 +58,7 @@ const (
 )
 
 func init() {
+	guardCmd.Flags().StringVar(&guardMetricsListen, "metrics-listen", "", "Enable Guard metrics and probes; a bare port or :port binds to localhost")
 	guardCmd.Flags().IntVarP(&guardLimit, "limit", "l", 100, "Max requests before blocking (0 disables)")
 	// Only on guard (and the block/unban commands that share the firewall
 	// path): the timeout is meaningless anywhere iptables is not invoked.
@@ -216,9 +220,50 @@ func runGuard(cmd *cobra.Command, args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	linesCh, err := fanInFollowWithPolicy(ctx, sources, func(name string, err error) error {
+	readers := followReaders(sources)
+	var metrics *guard.Metrics
+	var metricsFailure <-chan error
+	var running atomic.Pointer[guard.Guard]
+	var sourceEnded atomic.Bool
+	var onSourceEnd func(error)
+	if guardMetricsListen != "" {
+		metrics = guard.NewMetrics()
+		handler := metrics.Handler(
+			func() bool { return running.Load() != nil && ctx.Err() == nil },
+			func() bool {
+				if sourceEnded.Load() {
+					return false
+				}
+				for _, input := range readers {
+					if file, ok := input.(*reader.FileReader); ok && !file.FollowReady() {
+						return false
+					}
+				}
+				return true
+			},
+			func() int {
+				if g := running.Load(); g != nil && !guardDryRun {
+					return g.Count()
+				}
+				return 0
+			},
+		)
+		var stop func()
+		metricsFailure, stop, err = startGuardMetrics(guardMetricsListen, handler)
+		if err != nil {
+			return err
+		}
+		defer stop()
+		onSourceEnd = func(err error) {
+			sourceEnded.Store(true)
+			if err != nil {
+				metrics.RecordError()
+			}
+		}
+	}
+	linesCh, err := fanInFollowReaders(ctx, readers, func(name string, err error) error {
 		return fmt.Errorf("reading %s: %w", name, err)
-	})
+	}, onSourceEnd)
 	if err != nil {
 		return err
 	}
@@ -345,7 +390,11 @@ func runGuard(cmd *cobra.Command, args []string) error {
 		DetectionConfidence: guardDetectConfidence,
 		IPValidator:         validateIP,
 		OnAudit:             dispatcher.Log,
+		Metrics:             metrics,
 		OnError: func(err error) {
+			if metrics != nil {
+				metrics.RecordError()
+			}
 			fmt.Fprintf(os.Stderr, "guard error: %v\n", err)
 		},
 		StatePath:           guardStateFile,
@@ -425,12 +474,20 @@ func runGuard(cmd *cobra.Command, args []string) error {
 		close(done)
 	}()
 
+	if metrics != nil {
+		running.Store(g)
+	}
+	var serveErr error
 	select {
 	case <-ctx.Done():
 		fmt.Fprintln(os.Stderr, "\nShutting down gracefully...")
 		<-done
 	case <-done:
+	case serveErr = <-metricsFailure:
+		cancel()
+		<-done
 	}
+	running.Store(nil)
 
 	// Final state flush — ensure all blocks are persisted to disk.
 	g.FlushState()
@@ -450,7 +507,7 @@ func runGuard(cmd *cobra.Command, args []string) error {
 		}
 		fmt.Fprintf(os.Stderr, "%s: %d\n", label, n)
 	}
-	return nil
+	return serveErr
 }
 
 func parseBanResetAfter(value string) (time.Duration, error) {

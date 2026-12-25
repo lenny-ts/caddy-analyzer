@@ -188,7 +188,7 @@ func TestFollowModeSkipsOversizedLinesLikeOneShot(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		_ = readFileAndFollow(ctx, path, out, &follow)
+		_ = readFileAndFollow(ctx, path, out, &follow, nil)
 	}()
 	var got []string
 	timeout := time.After(10 * time.Second)

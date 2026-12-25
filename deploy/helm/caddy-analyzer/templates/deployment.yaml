@@ -31,6 +31,16 @@ spec:
           {{- end }}
           args:
             {{- toYaml .Values.args | nindent 12 }}
+            {{- if .Values.metrics.enabled }}
+            {{- if not (has "guard" .Values.args) }}
+            {{- fail "metrics.enabled requires guard in args" }}
+            {{- end }}
+            - {{ printf "--metrics-listen=0.0.0.0:%d" (int .Values.metrics.port) | quote }}
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
+            {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           volumeMounts:
@@ -47,12 +57,27 @@ spec:
             {{- end }}
           {{- if .Values.livenessProbe.enabled }}
           livenessProbe:
+            {{- if .Values.metrics.enabled }}
+            httpGet:
+              path: /healthz
+              port: metrics
+            {{- else }}
             exec:
               command: ["/bin/sh", "-c", "kill -0 1"]
+            {{- end }}
             initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
             failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+          {{- end }}
+          {{- if and .Values.metrics.enabled .Values.readinessProbe.enabled }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
           {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
