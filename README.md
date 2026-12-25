@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://go.dev"><img src="https://img.shields.io/badge/Go-1.25-38bdf8?style=flat-square&logo=go" alt="Go Version"></a>
+  <a href="https://go.dev"><img src="https://img.shields.io/badge/Go-1.27.5-38bdf8?style=flat-square&logo=go" alt="Go Version"></a>
   <a href="https://pkg.go.dev/github.com/lenny-ts/caddy-analyzer"><img src="https://pkg.go.dev/badge/github.com/lenny-ts/caddy-analyzer.svg" alt="Go Reference"></a>
   <a href="https://lenny-ts.github.io/caddy-analyzer/"><img src="https://img.shields.io/badge/Documentation-238636?style=flat-square&logo=github" alt="Documentation"></a>
   <a href="https://github.com/lenny-ts/caddy-analyzer/actions"><img src="https://github.com/lenny-ts/caddy-analyzer/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -314,7 +314,7 @@ When stderr is a terminal, one-shot analysis shows a percentage when it can coun
 
 ## Installation
 
-Go **1.25.13 or newer** is required for `go install` or building from source. Official binaries and Docker images are built with Go 1.26.12 and do not require a local Go toolchain.
+Go **1.27.5 or newer** is required for `go install` or building from source. Official binaries and Docker images are built with Go 1.27.5 and do not require a local Go toolchain.
 
 ```bash
 # Linux / macOS
