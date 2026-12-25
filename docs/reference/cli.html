@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../reference/cli.html">Reference</a><span class="sep">/</span><span>CLI Reference</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.1</a> · updated <time datetime="2026-12-19">2026-12-19</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.12.0</a> · updated <time datetime="2026-12-25">2026-12-25</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <div class="cli-heading"><div><div class="hero-badge">Command line interface</div><h1>CLI Reference</h1></div></div>
 <p>Entry point: <code>caddy-analyze [flags] [source...]</code> — sources resolved via <a href="../sources.html">Log Sources</a> or <a href="../guide/configuration.html">caddy-analyzer.json</a>. Below: every flag, its scope, and whether it touches the system.</p>
 <div class="callout callout-info"><div class="callout-label">Operational guide</div>For step-by-step explanations, use cases and subcommand-specific flags, see <a href="commands.html">All commands</a>.</div>
@@ -155,6 +155,7 @@
 <tr><td><a href="commands.html#tail"><code>tail</code></a></td><td><span class="pill pill-readonly">read-only</span></td><td>Stream and colorize (local <code>--detect</code> and <code>--show-host</code>)</td></tr>
 <tr><td><a href="commands.html#suppress"><code>suppress</code></a></td><td><span class="pill pill-readonly">read-only</span></td><td>List, test and validate detection exceptions</td></tr>
 <tr><td><code>rules test</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Inspect signature matches and rule IDs locally</td></tr>
+<tr><td><code>rules list|search|install|update|remove</code></td><td></td><td><a href="commands.html#rule-packs">Manage signed detection rule packs</a></td></tr>
 <tr><td><code>top</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Ranked inspector (10 dimensions)</td></tr>
 <tr><td><code>diff</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Compare two logs</td></tr>
 <tr><td><code>baseline</code></td><td>writes file</td><td>Save versioned analysis baselines</td></tr>

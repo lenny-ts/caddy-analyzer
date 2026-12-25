@@ -53,6 +53,32 @@ func (s *stateFile) saveEntries(entries []stateEntry) error {
 	return s.saveJSON(entries)
 }
 
+func (s *stateFile) checkWritable() error {
+	if s.path == "" {
+		return nil
+	}
+	tmp, err := s.createTemp()
+	if err != nil {
+		return err
+	}
+	closeErr := tmp.Close()
+	removeErr := os.Remove(tmp.Name())
+	if closeErr != nil {
+		return closeErr
+	}
+	return removeErr
+}
+
+func (s *stateFile) createTemp() (*os.File, error) {
+	dir := filepath.Dir(s.path)
+	if dir != "." && dir != "" {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			return nil, err
+		}
+	}
+	return os.CreateTemp(dir, "."+filepath.Base(s.path)+".*.tmp")
+}
+
 func (s *stateFile) saveJSON(value any) error {
 	if s == nil || s.path == "" {
 		return nil
@@ -63,13 +89,7 @@ func (s *stateFile) saveJSON(value any) error {
 	if err != nil {
 		return err
 	}
-	dir := filepath.Dir(s.path)
-	if dir != "." && dir != "" {
-		if err := os.MkdirAll(dir, 0700); err != nil {
-			return err
-		}
-	}
-	tmp, err := os.CreateTemp(dir, "."+filepath.Base(s.path)+".*.tmp")
+	tmp, err := s.createTemp()
 	if err != nil {
 		return err
 	}
@@ -93,7 +113,7 @@ func (s *stateFile) saveJSON(value any) error {
 	if err := os.Rename(tmpName, s.path); err != nil {
 		return err
 	}
-	if d, err := os.Open(dir); err == nil {
+	if d, err := os.Open(filepath.Dir(s.path)); err == nil {
 		_ = d.Sync()
 		_ = d.Close()
 	}

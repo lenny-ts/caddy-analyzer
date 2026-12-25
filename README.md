@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://go.dev"><img src="https://img.shields.io/badge/Go-1.25-38bdf8?style=flat-square&logo=go" alt="Go Version"></a>
+  <a href="https://go.dev"><img src="https://img.shields.io/badge/Go-1.27.5-38bdf8?style=flat-square&logo=go" alt="Go Version"></a>
   <a href="https://pkg.go.dev/github.com/lenny-ts/caddy-analyzer"><img src="https://pkg.go.dev/badge/github.com/lenny-ts/caddy-analyzer.svg" alt="Go Reference"></a>
   <a href="https://lenny-ts.github.io/caddy-analyzer/"><img src="https://img.shields.io/badge/Documentation-238636?style=flat-square&logo=github" alt="Documentation"></a>
   <a href="https://github.com/lenny-ts/caddy-analyzer/actions"><img src="https://github.com/lenny-ts/caddy-analyzer/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -314,7 +314,7 @@ When stderr is a terminal, one-shot analysis shows a percentage when it can coun
 
 ## Installation
 
-Go **1.25.13 or newer** is required for `go install` or building from source. Official binaries and Docker images are built with Go 1.26.12 and do not require a local Go toolchain.
+Go **1.27.5 or newer** is required for `go install` or building from source. Official binaries and Docker images are built with Go 1.27.5 and do not require a local Go toolchain.
 
 ```bash
 # Linux / macOS
@@ -337,14 +337,14 @@ Once installed, self-update with signature verification (cosign keyless + SHA256
 ```bash
 caddy-analyze update                     # install the latest verified release
 caddy-analyze update --check             # report availability only
-caddy-analyze update --version v0.11.1   # pin an exact release
+caddy-analyze update --version v0.12.0   # pin an exact release
 sudo caddy-analyze update                # when the binary is in a root-owned path
 ```
 
 For v0.9.0, validate the whitelist before restarting guard: invalid selected files
 now stop startup. Back up active-ban state and any `.offenders/` history.
 Progressive bans and authentication-abuse rules remain opt-in; NetAPI is enabled
-by default. See [release notes and upgrade steps](release-notes-v0.9.0.md).
+by default. See the [v0.9.0 upgrade steps](https://github.com/lenny-ts/caddy-analyzer/blob/v0.9.0/release-notes-v0.9.0.md#upgrade-notes).
 
 ### Local Docker and Kubernetes demos
 
@@ -426,7 +426,7 @@ The full documentation is available at **[lenny-ts.github.io/caddy-analyzer](htt
 
 | Need | Start here |
 |---|---|
-| Diagnose an installation or plan a v0.9.0 upgrade | [Troubleshooting](https://lenny-ts.github.io/caddy-analyzer/guide/troubleshooting.html#doctor) and [release notes](release-notes-v0.9.0.md) |
+| Diagnose an installation or plan an upgrade | [Troubleshooting](https://lenny-ts.github.io/caddy-analyzer/guide/troubleshooting.html#doctor) and [GitHub Releases](https://github.com/lenny-ts/caddy-analyzer/releases) |
 | Install and run your first analysis | [Quickstart](https://lenny-ts.github.io/caddy-analyzer/quickstart.html) |
 | Configure sources and defaults | [Configuration guide](https://lenny-ts.github.io/caddy-analyzer/guide/configuration.html) |
 | Connect files, Docker, Kubernetes, or journalctl | [Log sources](https://lenny-ts.github.io/caddy-analyzer/sources.html) |

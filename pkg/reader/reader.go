@@ -234,9 +234,10 @@ func (r *StdinReader) Read(ctx context.Context) (<-chan string, error) {
 
 type FileReader struct {
 	skipCounter
-	paths  []string
-	follow bool
-	err    error
+	paths     []string
+	follow    bool
+	err       error
+	openFiles atomic.Int64
 }
 
 func (r *FileReader) Err() error { return r.err }
@@ -246,6 +247,21 @@ func (r *FileReader) Name() string {
 		return r.paths[0]
 	}
 	return fmt.Sprintf("%d files", len(r.paths))
+}
+
+// FollowReady checks that all configured paths are actively being followed
+// and still resolve to non-directories.
+func (r *FileReader) FollowReady() bool {
+	if r.openFiles.Load() != int64(len(r.paths)) {
+		return false
+	}
+	for _, path := range r.paths {
+		info, err := os.Stat(path)
+		if err != nil || info.IsDir() {
+			return false
+		}
+	}
+	return true
 }
 
 func (r *FileReader) Read(ctx context.Context) (<-chan string, error) {
@@ -284,7 +300,7 @@ func (r *FileReader) Read(ctx context.Context) (<-chan string, error) {
 			wg.Add(1)
 			go func(p string) {
 				defer wg.Done()
-				if err := readFileAndFollow(ctx, p, out, &r.skipCounter); err != nil {
+				if err := readFileAndFollow(ctx, p, out, &r.skipCounter, &r.openFiles); err != nil {
 					recordError(p, err)
 				}
 			}(path)
@@ -299,7 +315,7 @@ func (r *FileReader) Read(ctx context.Context) (<-chan string, error) {
 		defer close(out)
 		for _, path := range available {
 			if r.follow {
-				if err := readFileAndFollow(ctx, path, out, &r.skipCounter); err != nil {
+				if err := readFileAndFollow(ctx, path, out, &r.skipCounter, &r.openFiles); err != nil {
 					recordError(path, err)
 				}
 			} else {
@@ -324,7 +340,7 @@ func readFileLines(ctx context.Context, path string, out chan<- string, skips *s
 	}, func(n int64) { skips.skip(path, n) })
 }
 
-func readFileAndFollow(ctx context.Context, path string, out chan<- string, skips *skipCounter) error {
+func readFileAndFollow(ctx context.Context, path string, out chan<- string, skips *skipCounter, openFiles *atomic.Int64) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -354,6 +370,10 @@ func readFileAndFollow(ctx context.Context, path string, out chan<- string, skip
 	pos, err := f.Seek(0, io.SeekCurrent)
 	if err != nil {
 		return err
+	}
+	if openFiles != nil {
+		openFiles.Add(1)
+		defer openFiles.Add(-1)
 	}
 
 	ticker := time.NewTicker(200 * time.Millisecond)

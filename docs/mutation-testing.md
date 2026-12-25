@@ -4,15 +4,15 @@ Mutation testing makes small changes to the code (a `<` becomes `<=`, a conditio
 
 The tool is [gomu](https://github.com/sivchari/gomu), run by `tools/mutation.sh`. [CONTRIBUTING.md](../CONTRIBUTING.md#mutation-testing) has the commands, and #128 tracks the work.
 
-## How it runs
+## Run locally
 
-- **Pull requests** run gomu on changed non-test Go files, compared with the PR base commit (`bash tools/mutation.sh pr <base-sha>`). A 50-minute budget covers all files in CI, leaving time to publish the results. Files that could not start within the budget are listed as timeouts. The job is informational: `continue-on-error` keeps it from blocking a merge.
-- **The full run** (`.github/workflows/mutation.yml`) runs weekly and on demand, with one job per file. The 210-minute file timeout is shorter than the 240-minute job timeout, leaving time to publish results. The aggregate summary compares the uploaded results against the expected targets and lists any missing targets.
+Mutation testing is not part of CI. Run `make mutation-pr` to check changed non-test Go files against `origin/develop`, or set `BASE` to compare against another commit. Run `make mutation` for all packages, or set `MUTATION_TARGET` to narrow the run.
+
 - **Every file is a separate gomu run** with `--incremental=false`, so one slow or broken file cannot hide the results of another.
-- **Reports are kept when the runner fails or times out.** The upload step uses `if: always()` to preserve the available reports and logs. A missing artifact (for example, if the runner was stopped before upload) is marked as missing by the aggregate summary.
-- **A tooling failure is never read as a low score.** A file whose gomu run did not finish is listed as `timeout` or `tool-error`, with no score, under its own heading in the summary. Only finished files are scored, and the job fails only when a file did not finish.
+- **Reports and logs are written locally** under `mutation-reports/`, including results from files that completed before a failure or timeout.
+- **A tooling failure is never read as a low score.** A file whose gomu run did not finish is listed as `timeout` or `tool-error`, with no score, under its own heading in the summary. Only finished files are scored.
 - **Hanging test binaries have their own deadline.** The binary gets five seconds beyond gomu's per-mutant timeout so that it cannot hold the output pipe open after gomu cancels the `go test` command.
-- **Each test binary is capped at 3 GB of address space** (`go test -exec prlimit`). The baseline found a mutant in `pkg/output/output.go` that makes a test allocate without bound: it reached 12 GB before the kernel killed it, and the run stopped with it. With the cap, that mutant fails its own test, which is what a test should do. 3 GB is the smallest round cap under which every package's tests pass (at 2 GB some test binaries run out of address space with about 50 MB in use), and 4 workers times 3 GB fits a 16 GB runner.
+- **Each test binary is capped at 3 GB of address space** (`go test -exec prlimit`). The baseline found a mutant in `pkg/output/output.go` that makes a test allocate without bound: it reached 12 GB before the kernel killed it, and the run stopped with it. With the cap, that mutant fails its own test, which is what a test should do. 3 GB is the smallest round cap under which every package's tests pass (at 2 GB some test binaries run out of address space with about 50 MB in use).
 
 ## Baseline
 

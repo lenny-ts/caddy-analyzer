@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../reference/cli.html">Reference</a><span class="sep">/</span><span>All commands</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.1</a> · updated <time datetime="2026-12-19">2026-12-19</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.12.0</a> · updated <time datetime="2026-12-25">2026-12-25</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>All commands</h1>
 <p>This page explains what every command does, what it reads or changes, and which mode to choose. Use <code>caddy-analyze &lt;command&gt; --help</code> for the exact flags installed in your binary. The complete flag section separates persistent flags, root-only modes and command-specific options.</p>
 
@@ -166,6 +166,40 @@ caddy-analyze doctor --state-file /var/lib/caddy-analyzer/blocked.json --cache-d
 </tbody></table></div>
 <p>Checks use <code>OK</code>, <code>WARN</code> or <code>FAIL</code>. JSON contains <code>groups[].checks[]</code> with <code>id/status/message/critical</code>, plus <code>summary</code> counts, status and exit code. Exit code is 1 for critical failures, 0 otherwise; warnings alone do not fail CI. Configuration-validation errors are included as critical checks rather than suppressing the report. See <a href="../guide/troubleshooting.html#doctor">remediation examples</a>.</p>
 
+<h2 id="rule-packs">Signed detection rule packs</h2>
+<pre><code>caddy-analyze rules install ./example.pack.json --public-key publisher.pem
+caddy-analyze rules list
+caddy-analyze rules search example
+caddy-analyze rules update [name]
+caddy-analyze rules remove example</code></pre>
+<p>Install from a local file or an HTTPS URL. Obtain the publisher's Ed25519 public key through a trusted channel. Updates use the original source and the pinned key, require a newer semantic version, and leave the installed pack intact if verification or compatibility checks fail. <code>search</code> filters the local inventory; there is no built-in catalog.</p>
+<p>At startup, detection loads the installed packs alongside built-in rules and <code>--custom-patterns</code>. Restart long-running processes after a change. The store is <code>rules/</code> next to the global config; use <code>--rule-pack-dir</code> for a service-owned store and specify the same directory when administering it. <code>rules test</code> displays IDs like <code>EXAMPLE:PROBE-001</code> for use in suppressions.</p>
+<h3 id="authoring-rule-packs">Author a pack</h3>
+<p>Create <code>manifest.json</code> with schema 1, an independent SemVer, a minimum analyzer SemVer, and one or more signatures. Each rule has a unique uppercase ID within the pack. The matcher uses the same source, regex and confidence fields as custom patterns. A rule can specify comma-separated <code>mitre</code> technique IDs, and the manifest can contain a string-to-string <code>metadata</code> object.</p>
+<pre><code>{
+  "schema": 1,
+  "name": "example",
+  "version": "1.0.0",
+  "description": "Example application monitoring",
+  "min_analyzer_version": "0.12.0",
+  "rules": [{
+    "id": "PROBE-001",
+    "type": "example_probe",
+    "pattern": "^/example-signal$",
+    "description": "Example application probe",
+    "source": "uri",
+    "confidence": 5
+  }]
+}</code></pre>
+<p>Sign the exact manifest bytes with OpenSSL. Publish the envelope and distribute the public key separately. For HTTPS updates, replace the envelope at a stable URL after increasing the version.</p>
+<pre><code>openssl genpkey -algorithm ED25519 -out publisher-private.pem
+openssl pkey -in publisher-private.pem -pubout -out publisher.pem
+openssl pkeyutl -sign -rawin -inkey publisher-private.pem \
+  -in manifest.json -out manifest.sig
+jq -n --arg manifest "$(openssl base64 -A -in manifest.json)" \
+  --arg signature "$(openssl base64 -A -in manifest.sig)" \
+  '{manifest: $manifest, signature: $signature}' &gt; example.pack.json</code></pre>
+
 <h2 id="guard">guard</h2>
 <pre><code>sudo caddy-analyze guard [source] [flags]</code></pre>
 <p>Continuously monitors a source and automatically blocks IPs that cross request, authentication, not-found or detection thresholds. Depending on <code>--firewall-backend</code>, it can modify iptables, nftables, Docker's <code>DOCKER-USER</code> chain, or a hybrid of them. Blocks can be persisted in the state file and every action can be audited.</p>
@@ -219,7 +253,7 @@ caddy-analyze export-sigma - | sigma check</code></pre>
 <p>Checks for and installs a verified release from GitHub. Installation is fail-closed: cosign must validate the signed release manifest and the archive checksum must match it. <code>--check</code> performs no installation, <code>--version</code> pins a tag, <code>--force</code> permits reinstall or downgrade, and <code>--install-dir</code> selects a directory. If verification fails, the current binary is left untouched.</p>
 <pre><code>caddy-analyze update --check
 sudo caddy-analyze update
-caddy-analyze update --version v0.11.1 --install-dir ~/.local/bin</code></pre>
+caddy-analyze update --version v0.12.0 --install-dir ~/.local/bin</code></pre>
 
 <h2 id="completion">completion and version</h2>
 <pre><code>caddy-analyze --version
@@ -363,7 +397,7 @@ sudo caddy-analyze guard access.log --never-block-file whitelist.txt</code></pre
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#decision" class="toc-link">Choose a command</a><a href="#analyze" class="toc-link">Analyze: the root command</a><a href="#tail" class="toc-link">tail</a><a href="#suppress" class="toc-link">suppress</a><a href="#top" class="toc-link">top</a><a href="#diff" class="toc-link">diff</a><a href="#baseline" class="toc-link">baseline save</a><a href="#doctor" class="toc-link">doctor</a><a href="#guard" class="toc-link">guard</a><a href="#firewall" class="toc-link">block and unban</a><a href="#blocklist" class="toc-link">blocklist</a><a href="#config" class="toc-link">config</a><a href="#whitelist" class="toc-link">whitelist</a><a href="#sigma" class="toc-link">export-sigma</a><a href="#update" class="toc-link">update</a><a href="#completion" class="toc-link">completion and version</a><a href="#combinations" class="toc-link">Useful combinations</a><a href="#global-flags" class="toc-link">Global flags: complete reference</a><a href="#subcommand-flags" class="toc-link">Subcommand-specific flags</a><a href="#tail-flags" class="toc-link h3">tail</a><a href="#top-flags" class="toc-link h3">top</a><a href="#baseline-flags" class="toc-link h3">baseline save</a><a href="#blocklist-flags" class="toc-link h3">blocklist</a><a href="#guard-flags" class="toc-link h3">guard</a><a href="#block-unban-flags" class="toc-link h3">block and unban</a><a href="#config-flags" class="toc-link h3">config</a><a href="#whitelist-flags" class="toc-link h3">whitelist</a><a href="#update-flags" class="toc-link h3">update</a><a href="#export-flags" class="toc-link h3">export-sigma</a><a href="#help-flags" class="toc-link h3">help and --help</a></nav>
+  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#decision" class="toc-link">Choose a command</a><a href="#analyze" class="toc-link">Analyze: the root command</a><a href="#tail" class="toc-link">tail</a><a href="#suppress" class="toc-link">suppress</a><a href="#top" class="toc-link">top</a><a href="#diff" class="toc-link">diff</a><a href="#baseline" class="toc-link">baseline save</a><a href="#doctor" class="toc-link">doctor</a><a href="#rule-packs" class="toc-link">Signed detection rule packs</a><a href="#authoring-rule-packs" class="toc-link h3">Author a pack</a><a href="#guard" class="toc-link">guard</a><a href="#firewall" class="toc-link">block and unban</a><a href="#blocklist" class="toc-link">blocklist</a><a href="#config" class="toc-link">config</a><a href="#whitelist" class="toc-link">whitelist</a><a href="#sigma" class="toc-link">export-sigma</a><a href="#update" class="toc-link">update</a><a href="#completion" class="toc-link">completion and version</a><a href="#combinations" class="toc-link">Useful combinations</a><a href="#global-flags" class="toc-link">Global flags: complete reference</a><a href="#subcommand-flags" class="toc-link">Subcommand-specific flags</a><a href="#tail-flags" class="toc-link h3">tail</a><a href="#top-flags" class="toc-link h3">top</a><a href="#baseline-flags" class="toc-link h3">baseline save</a><a href="#blocklist-flags" class="toc-link h3">blocklist</a><a href="#guard-flags" class="toc-link h3">guard</a><a href="#block-unban-flags" class="toc-link h3">block and unban</a><a href="#config-flags" class="toc-link h3">config</a><a href="#whitelist-flags" class="toc-link h3">whitelist</a><a href="#update-flags" class="toc-link h3">update</a><a href="#export-flags" class="toc-link h3">export-sigma</a><a href="#help-flags" class="toc-link h3">help and --help</a></nav>
 </div>
 <script src="../docs.min.js?v=36"></script>
 </body>

@@ -42,6 +42,7 @@
 <tr><td><code>--audit-timeout</code> / <code>--audit-retries</code></td><td></td><td>5s / 2</td><td>Per-delivery timeout and bounded retries</td></tr>
 <tr><td><code>--audit-rate-limit</code></td><td></td><td>0</td><td>Minimum notification interval per IP</td></tr>
 <tr><td><code>--state-file</code></td><td></td><td>/var/lib/…/blocked.json</td><td>Persist blocks across restarts</td></tr>
+<tr><td><code>--metrics-listen</code></td><td></td><td>disabled</td><td>Serve Prometheus metrics and health probes; <code>:9090</code> binds to loopback</td></tr>
 <tr><td><code>--subnet-limit</code></td><td></td><td>0</td><td>/24 or /64 distributed scan threshold</td></tr>
 <tr><td><code>--rps-anomaly</code></td><td></td><td>0</td><td>EWMA RPS spike factor (audit alert only; requires <code>--audit-log</code>)</td></tr>
 <tr><td><code>--cred-stuffing-limit</code></td><td></td><td>0</td><td>Distinct IPs failing same path (audit alert only; requires <code>--audit-log</code>)</td></tr>
@@ -49,6 +50,17 @@
 <tr><td><code>--trust-forwarded</code></td><td></td><td>false</td><td>Use last public XFF hop</td></tr>
 </tbody>
 </table></div>
+
+<h2 id="metrics">Prometheus and health probes</h2>
+<pre><code>caddy-analyze guard /var/log/caddy/access.log --metrics-listen 127.0.0.1:9090</code></pre>
+<p><code>GET /metrics</code> serves Prometheus text metrics: ingested access records, actionable detections and suppressed matches by category, unsuppressed signature matches by rule ID, successful bans by reason, current tracked bans, and Guard errors. The counters reset on restart, not on Guard window resets. Dry-run still reports detections but reports no firewall bans. Labels do not include IP addresses, request targets, header values or blocklist names.</p>
+<p><code>GET /healthz</code> checks that the HTTP server is alive. <code>GET /readyz</code> returns 503 during initialization, on a stopped or unavailable log source, or after a state or firewall validation error. Readiness is available without fresh traffic. Firewall validation is skipped in dry-run and refreshed every 30 seconds in active mode. Rules and suppressions are validated at startup.</p>
+<p>A bare port or an empty host (<code>:9090</code>) binds to <code>127.0.0.1</code>. Use an explicit interface or <code>0.0.0.0:9090</code> for a remote scraper or Kubernetes probes. The endpoints have no built-in authentication or TLS; restrict the listener to your monitoring network.</p>
+<pre><code>scrape_configs:
+  - job_name: caddy-analyzer-guard
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:9090"]</code></pre>
 
 <h2 id="self-protection">Automatic self-ban protection</h2>
 <p>Since v0.8.0, <code>--protect-self=true</code> protects the server's interface and public egress addresses by default. This includes requests from processes sharing the same home router/NAT. Discovery runs at startup, every 30 seconds and again before each new ban, so a WAN address change is checked before blocking. A successful refresh replaces old addresses; it does not append entries to the whitelist file.</p>

@@ -2,7 +2,7 @@
 
 This chart runs the CLI in `tail --detect` mode and reads JSON-lines Caddy
 access logs from a read-only mounted volume. It does not create a Service,
-ServiceAccount, RBAC rules, or an HTTP endpoint.
+ServiceAccount or RBAC rules.
 
 ## Install
 
@@ -26,11 +26,30 @@ it with `--set config.source=/logs/caddy_access.log` when needed.
 
 ## Probes and permissions
 
-The image is a CLI and exposes no health or metrics endpoint. The optional
-liveness probe only checks that PID 1 is alive; it does not assert that a log
-file exists or that analysis is progressing. Readiness is intentionally not
-claimed. Disable it with `--set livenessProbe.enabled=false` if the workload
-is managed by an external supervisor.
+The default tail deployment uses an exec liveness probe that checks PID 1.
+To use Guard's `/healthz`, `/readyz` and `/metrics`, use an image version that
+supports `--metrics-listen` and opt in with a values file:
+
+```yaml
+image:
+  tag: YOUR_GUARD_IMAGE_TAG
+args:
+  - guard
+  - --dry-run
+  - --no-blocklist
+  - --protect-self=false
+  - --state-file=
+  - --audit-log=
+metrics:
+  enabled: true
+  port: 9090
+```
+
+In this example Guard observes logs without changing the firewall. The
+kubelet probes the pod IP, so the chart binds the metrics port to all pod
+interfaces. Restrict access to that port with your pod network policy. The
+chart does not create a Service. Disable either probe with
+`livenessProbe.enabled` or `readinessProbe.enabled`.
 
 The pod runs as non-root with all Linux capabilities dropped, a read-only root
 filesystem, and no service-account token. Docker socket mounting is disabled

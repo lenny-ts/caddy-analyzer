@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mutation testing with gomu (https://github.com/sivchari/gomu).
 #
-#   tools/mutation.sh targets           JSON list of full-run targets, for the CI matrix
+#   tools/mutation.sh targets           JSON list of full-run targets
 #   tools/mutation.sh run [target...]   full run, one file at a time (default: every package)
 #   tools/mutation.sh pr <base-sha>     only the Go files changed since <base-sha>
 #   tools/mutation.sh summary [dir]     Markdown summary of the report artifacts

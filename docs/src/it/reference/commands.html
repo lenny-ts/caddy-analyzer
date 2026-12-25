@@ -88,6 +88,16 @@ caddy-analyze doctor --state-file /var/lib/caddy-analyzer/blocked.json --cache-d
 </tbody></table></div>
 <p>I controlli usano <code>OK</code>, <code>WARN</code> e <code>FAIL</code>. Il JSON contiene <code>groups[].checks[]</code> con <code>id/status/message/critical</code> e <code>summary</code> con conteggi, stato e codice di uscita. Il codice è 1 per errori critici, 0 altrimenti: i soli warning non fanno fallire la CI. Gli errori di validazione della configurazione vengono inclusi nel report come critici. Consulta gli <a href="../guide/troubleshooting.html#doctor">esempi di risoluzione</a>.</p>
 
+<h2 id="rule-packs">Pacchetti di regole firmati</h2>
+<pre><code>caddy-analyze rules install ./example.pack.json --public-key publisher.pem
+caddy-analyze rules list
+caddy-analyze rules search example
+caddy-analyze rules update [nome]
+caddy-analyze rules remove example</code></pre>
+<p>Installa da un file locale o da un URL HTTPS, con la chiave pubblica Ed25519 dell'autore ottenuta tramite un canale fidato. Gli aggiornamenti usano la sorgente originale e la chiave fissata all'installazione; richiedono una versione semantica successiva e preservano il pacchetto precedente se la verifica fallisce. <code>search</code> filtra i pacchetti installati; non c'è un catalogo integrato.</p>
+<p>All'avvio i pacchetti si aggiungono alle regole integrate e a <code>--custom-patterns</code>. Riavvia i processi attivi dopo una modifica. La directory predefinita è <code>rules/</code> accanto alla configurazione globale; usa <code>--rule-pack-dir</code> per indicarne una del servizio. <code>rules test</code> mostra ID come <code>EXAMPLE:PROBE-001</code>, utilizzabili nelle eccezioni.</p>
+<p>Per creare un pacchetto, consulta l'<a href="../../reference/commands.html#authoring-rule-packs">esempio di manifest e firma</a>. Il manifest JSON usa lo schema 1, una versione SemVer del pacchetto, la versione minima di caddy-analyzer e firme con ID univoci nel pacchetto. Firma i byte del manifest con Ed25519 e pubblicali insieme alla firma, entrambi in Base64, nell'oggetto JSON del pacchetto.</p>
+
 <h2 id="guard">guard</h2>
 <pre><code>sudo caddy-analyze guard [source] [flags]</code></pre>
 <p>Monitora continuamente una sorgente e blocca automaticamente gli IP che superano le soglie di richieste, autenticazione, 404 o detection. In base a <code>--firewall-backend</code> può modificare iptables, nftables, la catena Docker <code>DOCKER-USER</code> o una combinazione. I blocchi possono essere persistiti e ogni azione può essere registrata.</p>
@@ -140,7 +150,7 @@ caddy-analyze export-sigma - | sigma check</code></pre>
 <p>Controlla e installa una release verificata da GitHub. L'installazione è fail-closed: cosign deve validare il manifest firmato e l'hash dell'archivio deve corrispondere. <code>--check</code> non installa, <code>--version</code> fissa un tag, <code>--force</code> consente reinstallazione o downgrade e <code>--install-dir</code> sceglie la directory. Se la verifica fallisce il binario corrente resta intatto.</p>
 <pre><code>caddy-analyze update --check
 sudo caddy-analyze update
-caddy-analyze update --version v0.11.1 --install-dir ~/.local/bin</code></pre>
+caddy-analyze update --version v0.12.0 --install-dir ~/.local/bin</code></pre>
 
 <h2 id="completion">completion e versione</h2>
 <pre><code>caddy-analyze --version

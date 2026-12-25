@@ -90,7 +90,7 @@ var (
 	authAbuse          *analysis.AuthAbuseDetector
 )
 
-var Version = "0.11.1-dev"
+var Version = "0.12.0-dev"
 
 var rootCmd = &cobra.Command{
 	Use:          "caddy-analyze [flags] [source...]",
@@ -149,15 +149,24 @@ Examples:
 	// Tuning is resolved once, before any subcommand runs, because the
 	// setters it calls are not safe to use after work has started (#25).
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		if cmd.Annotations["rule-pack-management"] == "true" {
+			// A broken or incompatible installation must still be removable.
+			return nil
+		}
 		if err := loadCustomPatterns(); err != nil {
 			return err
 		}
 		authAbuse = nil
 		suppressions, suppressionRules = nil, nil
+		resetConfig := cmd.Name() == "config" && len(args) > 0 && isConfigReset(args[0])
+		if !resetConfig {
+			if err := loadInstalledPatterns(); err != nil {
+				return err
+			}
+		}
 		// Validation targets an explicit file; reset must be able to remove
 		// a broken default file without first loading it.
-		if cmd.Name() == "validate" && cmd.Parent().Name() == "suppress" ||
-			(cmd.Name() == "config" && len(args) > 0 && isConfigReset(args[0])) {
+		if resetConfig || cmd.Name() == "validate" && cmd.Parent().Name() == "suppress" {
 			return nil
 		}
 		cfg, _, err := config.Load()
@@ -754,14 +763,18 @@ func expandSourcePaths(pattern string) []string {
 // lines into one channel. Returning a non-nil error from onError stops setup;
 // returning nil skips the bad source and continues with the remaining ones.
 func fanInFollowWithPolicy(ctx context.Context, sources []types.LogSource, onError func(string, error) error) (chan string, error) {
+	return fanInFollowReaders(ctx, followReaders(sources), onError, nil)
+}
+
+func followReaders(sources []types.LogSource) []reader.LogReader {
 	readers := make([]reader.LogReader, 0, len(sources))
 	for _, src := range sources {
 		readers = append(readers, reader.FromSourceFollow(src))
 	}
-	return fanInFollowReaders(ctx, readers, onError)
+	return readers
 }
 
-func fanInFollowReaders(ctx context.Context, readers []reader.LogReader, onError func(string, error) error) (chan string, error) {
+func fanInFollowReaders(ctx context.Context, readers []reader.LogReader, onError func(string, error) error, onEnd func(error)) (chan string, error) {
 	out := make(chan string, 10000)
 	ctx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
@@ -786,6 +799,9 @@ func fanInFollowReaders(ctx context.Context, readers []reader.LogReader, onError
 				case <-ctx.Done():
 					return
 				}
+			}
+			if onEnd != nil && ctx.Err() == nil {
+				onEnd(r.Err())
 			}
 		}(lines)
 	}

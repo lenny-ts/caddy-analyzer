@@ -3,6 +3,19 @@
 <p>Tutte le modifiche rilevanti a <code>caddy-analyzer</code> saranno documentate in questo file.</p>
 <p>Il formato si basa su <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a> e questo progetto aderisce al <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 
+<h2 id="0-12-0">0.12.0 — 2026-12-25</h2>
+<h3 id="0-12-0-aggiunto">Aggiunto</h3>
+<ul>
+<li><strong>Metriche di Guard (#111)</strong>: abilita metriche Prometheus e probe di salute e disponibilità con <code>guard --metrics-listen</code>.</li>
+<li><strong>Pacchetti di regole firmati (#112)</strong>: installa e aggiorna firme versionate da file o URL HTTPS usando una chiave pubblica Ed25519 fissata all'installazione.</li>
+</ul>
+<h3 id="0-12-0-modificato">Modificato</h3>
+<ul>
+<li><strong>Toolchain Go</strong>: Go 1.27.5 è il requisito minimo per compilare dai sorgenti ed è usato in CI, nei binari ufficiali e nelle immagini Docker.</li>
+<li><strong>Dipendenze</strong>: aggiorna <code>golang.org/x/sys</code> alla v0.51.0 e le GitHub Actions fissate per CI, Pages e release (#180, #185).</li>
+<li><strong>Test di mutazione</strong>: si eseguono in locale con <code>make mutation</code> o <code>make mutation-pr</code>.</li>
+</ul>
+
 <h2 id="0-11-1">0.11.1 — 2026-12-19</h2>
 <h3>Corretto</h3>
 <ul>
