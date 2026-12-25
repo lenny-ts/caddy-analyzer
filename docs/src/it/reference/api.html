@@ -1,7 +1,7 @@
 <!-- fm: title=API / Pacchetti — caddy-analyzer | description=Pacchetti Go: parser, analysis, guard, enrich, blocklist — importazione e utilizzo reale. | breadcrumb=Riferimento > API -->
 <h1>API / Pacchetti</h1>
 <p>Gli esempi sono estratti da corpi di funzione: importa anche <code>context</code>, <code>log</code>, <code>os</code> e <code>time</code> dove usati, fornendo entry, canale log o engine indicati.</p>
-<p>Percorso di importazione: <code>github.com/lenny-ts/caddy-analyzer/pkg/*</code>. Richiede Go 1.25.13 o successivo. Per il flusso dei dati attraverso questi pacchetti, consulta <a href="../architecture.html">Architettura</a>.</p>
+<p>Percorso di importazione: <code>github.com/lenny-ts/caddy-analyzer/pkg/*</code>. Richiede Go 1.27.5 o successivo. Per il flusso dei dati attraverso questi pacchetti, consulta <a href="../architecture.html">Architettura</a>.</p>
 
 <h2 id="parser">parser — JSON Caddy → struct Go</h2>
 <p>Analizza una riga JSON in <code>*LogEntry</code> (richiesta gestita) o <code>*OperationalEntry</code> (log senza <code>request</code>).</p>

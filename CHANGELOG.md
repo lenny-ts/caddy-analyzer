@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Go toolchain**: require Go 1.27.5 for source builds and use it in CI, official binaries and Docker images.
+
 ## [0.11.1] - 2026-12-19
 
 ### Fixed
