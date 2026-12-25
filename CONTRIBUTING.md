@@ -54,7 +54,7 @@ make mutation MUTATION_TARGET=pkg/parser # one package or one file, every mutant
 make mutation                            # every package, one file at a time (hours)
 ```
 
-The runner uses Bash, Git, Go, `jq`, `flock`, and GNU `timeout`; CI runs on Linux. Each run writes JSON and logs to a new `mutation-reports/results.*` directory and replaces `mutation-reports/summary.tsv`. In CI, pull requests run changed non-test Go files within a shared time budget. `.github/workflows/mutation.yml` runs weekly and on demand, with one job per file and an aggregate summary that identifies missing reports. Neither run fails a build based on the score. [docs/mutation-testing.md](docs/mutation-testing.md) has the baseline and how to interpret failures and skips.
+Mutation testing runs only locally. The runner uses Bash, Git, Go, `jq`, `flock`, and GNU `timeout`. Each run writes JSON and logs to a new `mutation-reports/results.*` directory and replaces `mutation-reports/summary.tsv`. [docs/mutation-testing.md](docs/mutation-testing.md) has the baseline and explains how to interpret failures and skips.
 
 ## Pull Request Guidelines
 
