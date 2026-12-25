@@ -7,12 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-25
+
 ### Added
 - **Guard observability ([#111](https://github.com/lenny-ts/caddy-analyzer/issues/111))**: opt in to Prometheus metrics and Kubernetes health and readiness probes with `guard --metrics-listen`.
 - **Signed rule packs ([#112](https://github.com/lenny-ts/caddy-analyzer/issues/112))**: install and update versioned signatures from local files or HTTPS using a pinned Ed25519 public key. Installed packs extend the built-in detector.
 
 ### Changed
 - **Go toolchain**: require Go 1.27.5 for source builds and use it in CI, official binaries and Docker images.
+- **Dependencies**: update `golang.org/x/sys` to v0.51.0 and refresh pinned GitHub Actions for CI, Pages and releases ([#180](https://github.com/lenny-ts/caddy-analyzer/pull/180), [#185](https://github.com/lenny-ts/caddy-analyzer/pull/185)).
+- **Mutation testing**: run locally with `make mutation` or `make mutation-pr`.
 
 ## [0.11.1] - 2026-12-19
 
