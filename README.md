@@ -168,7 +168,7 @@ caddy-analyze --against baseline.json --threshold 5 production.log
 caddy-analyze --watch
 # Press 6 for the domains receiving the most requests
 
-# Manage blocklist feeds (9 defaults: Spamhaus, FireHOL, CINS, Tor, ET, AbuseIPDB, NetAPI)
+# Manage blocklist feeds (10 defaults: Spamhaus, FireHOL, CINS, Tor, ET, AbuseIPDB, NetAPI)
 caddy-analyze blocklist refresh
 caddy-analyze blocklist list
 caddy-analyze blocklist init --no-default-blocklists --blocklist-config mylist.json
@@ -179,7 +179,9 @@ sudo caddy-analyze guard --country-block CN,RU,IR docker://my-caddy
 
 The default `netapi-honeypot` feed is provided by
 [NetAPI](https://netapi.com/compromised-ips/) under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `tor-exit-nodes-v6` is
+[InternetData](https://github.com/internetdata/tor-ip-database)'s, under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 The baseline is a versioned JSON file containing the analyzed HTTP and
 operational aggregates plus creation time, tool version, sources, filters,
@@ -219,7 +221,7 @@ Caddy v2 uses a **structured JSON log format** that differs from the Common/Comb
 | **Parsing** | Native Caddy v2 structured JSON — no regex, no config required |
 | **Security** | 26 attack categories: SQLi, NoSQLi, XSS, SSTI, SSRF, RCE, path traversal/LFI, LFI wrapper abuse, GraphQL introspection, Log4j/JNDI, XXE/XInclude, open redirect, LDAP injection, XPath injection, CRLF injection, prototype pollution, SSI injection, UA rotation, JWT abuse, object enumeration (BOLA/IDOR), beaconing (C2), sensitive file probes, WordPress probes, CGI probes, admin probes, scanner tools |
 | **Detection Accuracy** | Dual-pass engine: URL-unescaped + raw URI matching catches multibyte-encoded and double-encoded bypass attempts. Confidence scoring (1-10) per detection. LRU IP eviction (100K cap) bounds memory on huge logs |
-| **Firewall** | `guard` daemon auto-blocks malicious IPs via `iptables` with configurable thresholds, ban duration, audit logging, state persistence (survives restarts), IP allowlist, `block`/`unban` state sync, 9 default blocklist feeds (Spamhaus, FireHOL, CINS, Tor, ET, AbuseIPDB, NetAPI) with CIDR-trie lookup, and `--country-block` GeoIP filtering |
+| **Firewall** | `guard` daemon auto-blocks malicious IPs via `iptables` with configurable thresholds, ban duration, audit logging, state persistence (survives restarts), IP allowlist, `block`/`unban` state sync, 10 default blocklist feeds (Spamhaus, FireHOL, CINS, Tor, ET, AbuseIPDB, NetAPI) with CIDR-trie lookup, and `--country-block` GeoIP filtering |
 | **Threat Intel** | Offline GeoIP enrichment (MaxMind GeoLite2 / DB-IP mmdb, no API key) with auto-download of Country, ASN, and City databases. `top country` / `top city` / `top asn` dimensions. Country, city, coordinates, and heatmap sections in HTML reports. Auto-discovery in cwd, `~/.config/caddy-analyzer/`, `/var/lib/caddy-analyzer/`, `/usr/share/GeoIP/` |
 | **Traffic Analysis** | Classifies human users vs crawlers (Googlebot, Bingbot, Yandex, DuckDuckBot, GPTBot, ClaudeBot, Bytespider, CCBot, Amazonbot, and others) and automated scrapers |
 | **Diff Engine** | Side-by-side comparison of two log files detecting 5xx spikes, RPS shifts, and latency regressions |

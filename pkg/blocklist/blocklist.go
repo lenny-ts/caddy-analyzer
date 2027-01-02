@@ -69,6 +69,7 @@ var DefaultSources = []Source{
 	{Name: "firehol-level2", URL: "https://iplists.firehol.org/files/firehol_level2.netset"},
 	{Name: "cins-army", URL: "http://cinsscore.com/list/ci-badguys.txt"},
 	{Name: "tor-exit-nodes", URL: "https://check.torproject.org/torbulkexitlist"},
+	{Name: "tor-exit-nodes-v6", URL: "https://github.com/internetdata/tor-ip-database/releases/latest/download/tor-exit-ipv6.txt"},
 	{Name: "emerging-threats", URL: "https://rules.emergingthreats.net/blockrules/compromised-ips.txt"},
 	{Name: "abuseipdb", URL: "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/main/abuseipdb-s100-7d.ipv4"},
 	{Name: "netapi-honeypot", URL: "https://netapi.com/api2/?method=compromised&dataset_type=ip"},

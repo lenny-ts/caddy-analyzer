@@ -60,7 +60,7 @@ code := enrich.CountryCodeFromName("Italy", geo.Path()) // "IT"</code></pre>
 
 mgr, err := blocklist.NewManager(nil, ".cache/caddy-analyzer/blocklists")
 if err != nil { log.Fatal(err) }
-mgr.Refresh() // download 9 feeds
+mgr.Refresh() // download 10 feeds
 hit, source := mgr.Contains("198.51.100.23") // CIDR-trie lookup
 sources := mgr.ListSources() // name, URL, count, age, status</code></pre>
 <p>Aggiunta personalizzata: <code>mgr.AddSource(blocklist.Source{Name:"My",URL:"https://…/list.txt"})</code>. TTL cache 7d.</p>

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Tor exit nodes over IPv6**: tenth default feed `tor-exit-nodes-v6`, since the Tor Project's list only has IPv4 (plain text, CC BY-SA 4.0, no API key, updated daily). Disable with `--blocklist-remove tor-exit-nodes-v6`, also where `tor-exit-nodes` is already removed.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
