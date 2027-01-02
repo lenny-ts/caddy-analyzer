@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../guide/configuration.html">Guide</a><span class="sep">/</span><span>Configuration</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.12.0</a> · updated <time datetime="2026-12-25">2026-12-25</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.12.0</a> · updated <time datetime="2027-01-02">2027-01-02</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>Configuration</h1>
 <p>How the tool itself is configured. For how to <em>connect</em> to each log source, see <a href="../sources.html">Log Sources</a>.</p>
 
@@ -97,7 +97,7 @@
   "blocklist": {
     "no_defaults": false,
     "custom_sources": [{ "name": "My List", "url": "https://example.com/list.txt" }],
-    "remove_sources": ["tor-exit-nodes"]
+    "remove_sources": ["tor-exit-nodes", "tor-exit-nodes-v6"]
   },
   "tuning": {
     "geo_cache_ttl": "24h",

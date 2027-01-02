@@ -32,6 +32,7 @@
 <tr><td><a href="https://netapi.com/compromised-ips/">NetAPI honeypot attackers</a> (CC BY 4.0)</td><td>plain</td></tr>
 </tbody>
 </table></div>
+<p>Per disabilitare i controlli sui nodi di uscita Tor sia per IPv4 sia per IPv6, rimuovi entrambi i feed: <code>tor-exit-nodes</code> e <code>tor-exit-nodes-v6</code>.</p>
 
 <h2 id="minimal">Esempio minimo</h2>
 <p><span class="pill pill-readonly">sola lettura</span></p>
@@ -41,7 +42,7 @@ caddy-analyze blocklist list</code></pre>
 <h2 id="advanced">Esempio avanzato</h2>
 <p>Feed personalizzati + output JSON; <code>init</code> salva le impostazioni nella configurazione.</p>
 <pre><code>caddy-analyze blocklist config -f json | jq
-# add custom + remove one default
-caddy-analyze blocklist --blocklist-config my.json --blocklist-remove tor-exit-nodes list
+# aggiungi feed personalizzati e rimuovi entrambi i feed Tor
+caddy-analyze blocklist --blocklist-config my.json --blocklist-remove tor-exit-nodes,tor-exit-nodes-v6 list
 # persist so guard picks it up without CLI flags (see Configuration)
 caddy-analyze blocklist --no-default-blocklists --blocklist-config my.json init</code></pre>
