@@ -219,3 +219,27 @@ func TestBuildSourcesCLIFlagOverridesConfigFile(t *testing.T) {
 		t.Fatal("expected error: no defaults + no custom = empty")
 	}
 }
+
+func TestBlocklistInitRejectsEmptySources(t *testing.T) {
+	resetBlocklistFlags()
+	t.Cleanup(resetBlocklistFlags)
+	t.Chdir(t.TempDir())
+
+	const path = "caddy-analyzer.json"
+	const previous = `{"source":"docker://caddy","blocklist":{"no_defaults":false}}`
+	if err := os.WriteFile(path, []byte(previous), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	blocklistNoDefaults = true
+	if err := blocklistInit(); err == nil {
+		t.Error("blocklist init accepted a configuration without feeds")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != previous {
+		t.Errorf("blocklist init changed the existing config: %s", data)
+	}
+}

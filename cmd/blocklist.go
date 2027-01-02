@@ -247,6 +247,10 @@ func blocklistInit() error {
 	if err != nil {
 		return err
 	}
+	sources, err := bc.ResolveSources()
+	if err != nil {
+		return fmt.Errorf("blocklist config: %w", err)
+	}
 	// Load the existing config so we don't clobber Source/Namespace.
 	cfg, _, err := config.Load()
 	if err != nil {
@@ -276,11 +280,10 @@ func blocklistInit() error {
 	if err := os.WriteFile(path, data, 0600); err != nil {
 		return fmt.Errorf("write config: %w", err)
 	}
-	srcs, _ := bc.ResolveSources()
 	fmt.Printf("Blocklist config saved: %s\n", path)
 	fmt.Printf("  No defaults: %t\n", bc.NoDefaults)
 	fmt.Printf("  Custom sources: %d\n", len(bc.CustomSources))
 	fmt.Printf("  Remove sources: %d\n", len(bc.RemoveSources))
-	fmt.Printf("  Resolved feeds: %d\n", len(srcs))
+	fmt.Printf("  Resolved feeds: %d\n", len(sources))
 	return nil
 }
