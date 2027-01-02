@@ -34,6 +34,7 @@ Default feeds (disabled with --no-default-blocklists):
   • FireHOL level2      https://iplists.firehol.org/files/firehol_level2.netset
   • CINS Army           http://cinsscore.com/list/ci-badguys.txt
   • Tor exit nodes      https://check.torproject.org/torbulkexitlist
+  • Tor exit nodes v6   https://github.com/internetdata/tor-ip-database/releases/latest/download/tor-exit-ipv6.txt
   • Emerging Threats    https://rules.emergingthreats.net/blockrules/compromised-ips.txt
   • AbuseIPDB (mirror)  https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/main/abuseipdb-s100-7d.ipv4
   • NetAPI honeypot     https://netapi.com/api2/?method=compromised&dataset_type=ip

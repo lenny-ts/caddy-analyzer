@@ -80,7 +80,7 @@ Blocklist config files support two JSON shapes:
 {
   "no_defaults": false,
   "custom_sources": [{"name": "my-feed", "url": "https://example.com/list.txt"}],
-  "remove_sources": ["tor-exit-nodes"]
+  "remove_sources": ["tor-exit-nodes", "tor-exit-nodes-v6"]
 }
 ```
 

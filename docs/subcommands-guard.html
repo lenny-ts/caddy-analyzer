@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="reference/cli.html">Reference</a><span class="sep">/</span><span>guard</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.12.0</a> · updated <time datetime="2026-12-25">2026-12-25</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.12.0</a> · updated <time datetime="2027-01-02">2027-01-02</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>guard</h1>
 <p>Tail a log source and auto-block IPs that exceed thresholds. Normal runs <span class="pill pill-danger">modify the firewall</span> — every run can add <code>iptables</code>/<code>nftables</code>/<code>DOCKER-USER</code> rules. Use <code>--dry-run</code> to execute detection without firewall or state-file changes.</p>
 
@@ -104,7 +104,7 @@
 <tr><td><code>--dry-run</code></td><td></td><td>false</td><td>Report would-be blocks and emit <code>would_block</code> audit events without changing firewall or state</td></tr>
 <tr><td><code>--iptables-timeout</code></td><td></td><td>10s</td><td>Per-invocation iptables timeout</td></tr>
 <tr><td><code>--country-block</code></td><td></td><td></td><td>ISO codes to block immediately (e.g. <code>CN,RU</code>)</td></tr>
-<tr><td><code>--no-blocklist</code></td><td></td><td>false</td><td>Disable 9 blocklist feeds</td></tr>
+<tr><td><code>--no-blocklist</code></td><td></td><td>false</td><td>Disable 10 blocklist feeds</td></tr>
 <tr><td><code>--blocklist-refresh</code></td><td></td><td>6h</td><td>Refresh interval (min 1h, 0 off)</td></tr>
 <tr><td><code>--cache-dir</code></td><td></td><td>~/.cache/…/blocklists</td><td>Blocklist cache dir</td></tr>
 <tr><td><code>--geoip-db</code></td><td></td><td></td><td>GeoIP mmdb path (auto-discovery)</td></tr>

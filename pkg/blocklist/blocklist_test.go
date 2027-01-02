@@ -435,8 +435,8 @@ func TestManagerContainsInvalidIP(t *testing.T) {
 }
 
 func TestDefaultSources(t *testing.T) {
-	if len(DefaultSources) < 9 {
-		t.Fatalf("expected at least 9 default sources, got %d", len(DefaultSources))
+	if len(DefaultSources) < 10 {
+		t.Fatalf("expected at least 10 default sources, got %d", len(DefaultSources))
 	}
 	names := map[string]bool{}
 	for _, s := range DefaultSources {
@@ -452,6 +452,7 @@ func TestDefaultSources(t *testing.T) {
 		"firehol-level2",
 		"cins-army",
 		"tor-exit-nodes",
+		"tor-exit-nodes-v6",
 		"emerging-threats",
 		"abuseipdb",
 		"netapi-honeypot",
