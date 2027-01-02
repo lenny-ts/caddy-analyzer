@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-02
+
 ### Added
-- **Tor exit nodes over IPv6**: tenth default feed `tor-exit-nodes-v6`, since the Tor Project's list only has IPv4 (plain text, CC BY-SA 4.0, no API key, updated daily). Disable with `--blocklist-remove tor-exit-nodes-v6`, also where `tor-exit-nodes` is already removed.
+- **Tor exit nodes over IPv6 ([#190](https://github.com/lenny-ts/caddy-analyzer/pull/190))**: tenth default feed `tor-exit-nodes-v6`, since the Tor Project's list only has IPv4 (plain text, CC BY-SA 4.0, no API key, updated daily). Disable with `--blocklist-remove tor-exit-nodes-v6`, also where `tor-exit-nodes` is already removed. Thanks to @UmanShahzad for contributing the feed.
+
+### Fixed
+- **Blocklist configuration**: `blocklist init` rejects configurations that resolve to zero feeds before writing, preserving the existing configuration.
+
+### Changed
+- **Go dependencies**: update `golang.org/x/mod` from v0.43.0 to v0.44.0 ([#188](https://github.com/lenny-ts/caddy-analyzer/pull/188)) and `golang.org/x/text` from v0.3.8 to v0.39.0 ([#191](https://github.com/lenny-ts/caddy-analyzer/pull/191)).
+- **GitHub Actions ([#189](https://github.com/lenny-ts/caddy-analyzer/pull/189))**: update `golangci/golangci-lint-action` from v9.3.0 to v10.0.0 and `softprops/action-gh-release` from v3.0.6 to v3.1.1.
 
 ## [0.12.0] - 2026-12-25
 
