@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-02
+
 ### Added
-- **Tor exit nodes over IPv6**: tenth default feed `tor-exit-nodes-v6`, since the Tor Project's list only has IPv4 (plain text, CC BY-SA 4.0, no API key, updated daily). Disable with `--blocklist-remove tor-exit-nodes-v6`, also where `tor-exit-nodes` is already removed.
+- **Tor exit nodes over IPv6 ([#190](https://github.com/lenny-ts/caddy-analyzer/pull/190))**: tenth default feed `tor-exit-nodes-v6`, since the Tor Project's list only has IPv4 (plain text, CC BY-SA 4.0, no API key, updated daily). Disable with `--blocklist-remove tor-exit-nodes-v6`, also where `tor-exit-nodes` is already removed.
 
 ### Fixed
 - **Blocklist configuration**: `blocklist init` rejects configurations that resolve to zero feeds before writing, preserving the existing configuration.

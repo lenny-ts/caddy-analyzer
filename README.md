@@ -339,7 +339,7 @@ Once installed, self-update with signature verification (cosign keyless + SHA256
 ```bash
 caddy-analyze update                     # install the latest verified release
 caddy-analyze update --check             # report availability only
-caddy-analyze update --version v0.12.0   # pin an exact release
+caddy-analyze update --version v0.13.0   # pin an exact release
 sudo caddy-analyze update                # when the binary is in a root-owned path
 ```
 
