@@ -6,11 +6,16 @@
 <h2 id="0-13-0">0.13.0 — 2027-01-02</h2>
 <h3 id="0-13-0-aggiunto">Aggiunto</h3>
 <ul>
-<li><strong>Nodi di uscita Tor su IPv6 (<a href="https://github.com/lenny-ts/caddy-analyzer/pull/190">#190</a>)</strong>: <code>tor-exit-nodes-v6</code> è il decimo feed predefinito. Il feed di InternetData è aggiornato ogni giorno e non richiede una chiave API. Per escludere tutti i nodi di uscita Tor, rimuovi sia <code>tor-exit-nodes</code> sia <code>tor-exit-nodes-v6</code>.</li>
+<li><strong>Nodi di uscita Tor su IPv6 (<a href="https://github.com/lenny-ts/caddy-analyzer/pull/190">#190</a>)</strong>: <code>tor-exit-nodes-v6</code> è il decimo feed predefinito. Il feed di InternetData è aggiornato ogni giorno e non richiede una chiave API. Per escludere tutti i nodi di uscita Tor, rimuovi sia <code>tor-exit-nodes</code> sia <code>tor-exit-nodes-v6</code>. Grazie a <a href="https://github.com/UmanShahzad">@UmanShahzad</a> per aver aggiunto il feed.</li>
 </ul>
 <h3 id="0-13-0-corretto">Corretto</h3>
 <ul>
 <li><strong>Configurazione delle blocklist</strong>: <code>blocklist init</code> rifiuta le configurazioni senza feed prima di scrivere, preservando la configurazione esistente.</li>
+</ul>
+<h3 id="0-13-0-modificato">Modificato</h3>
+<ul>
+<li><strong>Dipendenze Go</strong>: aggiornati <code>golang.org/x/mod</code> da v0.43.0 a v0.44.0 (<a href="https://github.com/lenny-ts/caddy-analyzer/pull/188">#188</a>) e <code>golang.org/x/text</code> da v0.3.8 a v0.39.0 (<a href="https://github.com/lenny-ts/caddy-analyzer/pull/191">#191</a>).</li>
+<li><strong>GitHub Actions (<a href="https://github.com/lenny-ts/caddy-analyzer/pull/189">#189</a>)</strong>: aggiornate <code>golangci/golangci-lint-action</code> da v9.3.0 a v10.0.0 e <code>softprops/action-gh-release</code> da v3.0.6 a v3.1.1.</li>
 </ul>
 
 <h2 id="0-12-0">0.12.0 — 2026-12-25</h2>
